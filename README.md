@@ -9,7 +9,7 @@ Un hub web in stile Liquid Glass per controllare un Mac da iPhone sulla rete loc
 - iPhone e Mac sulla stessa rete locale
 - Safari su iPhone per l’esperienza Aggiungi a schermata Home
 
-Per scegliere ingressi e uscite audio installa il piccolo strumento open source `SwitchAudioSource`:
+La schermata di primo avvio controlla e installa automaticamente i componenti Homebrew mancanti. Se vuoi installarli a mano, i comandi sono:
 
 ```sh
 brew install switchaudio-osx
@@ -21,17 +21,23 @@ Per attivare/disattivare Bluetooth dal pannello installa `blueutil`:
 brew install blueutil
 ```
 
-Sono opzionali: il resto dell’hub funziona senza questi strumenti.
+La regolazione volume, musica, Shortcut e app funziona anche senza questi due strumenti; la selezione delle periferiche audio e il toggle Bluetooth richiedono i rispettivi pacchetti.
 
 ## Avvio
 
 1. Scarica o clona questo repository sul Mac.
-2. Fai doppio clic su `start.command` oppure, dal Terminale, esegui `npm start`.
-3. La finestra del Terminale mostra un indirizzo `http://...` con un token. Aprilo in Safari sull’iPhone, sulla stessa rete Wi-Fi.
-4. In Safari tocca Condividi → **Aggiungi a schermata Home**.
-5. Lascia il server attivo sul Mac mentre usi il telecomando. `Ctrl+C` lo arresta.
+2. Per l’icona sempre disponibile nella barra dei menu, fai doppio clic su `Build Menu Bar App.command`. Il Mac richiede Xcode Command Line Tools e Node.js 18+. La prima volta potrebbe chiedere di autorizzare l’apertura. L’icona del cursore a controlli compare nella barra dei menu; il server parte automaticamente.
+3. Dal menu scegli **Personalizza comandi e aspetto** per modificare app, Shortcut preferite, ordine, etichette, tema e frequenza di aggiornamento senza toccare il codice.
+4. Scegli **Copia link per iPhone** e apri il link copiato in Safari sull’iPhone, sulla stessa rete Wi-Fi. Poi usa Condividi → **Aggiungi a schermata Home**.
+5. L’icona del menu mostra i comandi per aprire l’hub, personalizzarlo, copiare il link, riavviare o fermare il server.
 
-Il token compare solo all’avvio e autorizza i comandi al Mac. Trattalo come una password: non pubblicarlo e non inviare il link a persone non fidate. Il server ascolta sulla rete locale e non crea un servizio cloud. Evita reti Wi-Fi pubbliche o non fidate.
+Per avviare solo dal Terminale, fai doppio clic su `start.command` oppure esegui `npm start`; in quel caso il server resta nella finestra Terminale.
+
+Il token compare all’avvio e autorizza i comandi al Mac. Quando la pagina viene aperta dal Mac stesso, ottiene una sessione locale limitata a loopback. Trattalo come una password: non pubblicarlo e non inviare il link a persone non fidate. Il server ascolta sulla rete locale e non crea un servizio cloud. Evita reti Wi-Fi pubbliche o non fidate.
+
+## Versioni
+
+Le release seguono Semantic Versioning. La versione corrente è **0.2.0**; ogni aggiornamento registra le modifiche in [CHANGELOG.md](CHANGELOG.md).
 
 ## Funzioni
 
@@ -42,6 +48,8 @@ Il token compare solo all’avvio e autorizza i comandi al Mac. Trattalo come un
 - Attivazione/disattivazione Wi-Fi e Bluetooth.
 - Blocco schermo, stop, riavvio e spegnimento con conferma nell’interfaccia. Shortcut preferite appuntabili nei comandi rapidi.
 - Interfaccia adattiva per iPhone, installabile nella schermata Home, con aggiornamento periodico dello stato.
+- Personalizzazione da Mac via pagina locale: fino a 8 comandi rapidi, ordine, etichette, tema e frequenza di aggiornamento.
+- Applet per la barra dei menu del Mac con avvio/stop, apertura hub, impostazioni e copia link iPhone.
 
 ## Permessi macOS
 

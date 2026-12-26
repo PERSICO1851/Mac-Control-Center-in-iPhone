@@ -1,0 +1,49 @@
+#!/bin/zsh
+set -e
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+APP="$ROOT/MacControlCenter.app"
+APP_VERSION="$(/usr/bin/awk -F '"' '/"version"/ {print $4; exit}' "$ROOT/package.json")"
+CONTENTS="$APP/Contents"
+RES="$CONTENTS/Resources"
+SRC="$ROOT/menubar/StatusApp.swift"
+
+if /usr/bin/pgrep -x MacControlCenter >/dev/null 2>&1; then
+  /usr/bin/pkill -x MacControlCenter >/dev/null 2>&1 || true
+  /usr/bin/pkill -f "/MacControlCenter.app/Contents/Resources/Server/server.js" >/dev/null 2>&1 || true
+  /bin/sleep 1
+fi
+if ! command -v swiftc >/dev/null 2>&1; then
+  osascript -e 'display alert "Xcode Command Line Tools non trovati" message "Apri Terminale ed esegui xcode-select --install, poi riprova."'
+  exit 1
+fi
+rm -rf "$APP"
+mkdir -p "$CONTENTS/MacOS" "$RES/Server"
+cp "$ROOT/server.js" "$ROOT/config.js" "$ROOT/package.json" "$RES/Server/"
+cp -R "$ROOT/public" "$RES/Server/public"
+swiftc -parse-as-library -O -module-cache-path "${TMPDIR:-/private/tmp}/mcc-swift-module-cache" -framework AppKit "$SRC" -o "$CONTENTS/MacOS/MacControlCenter"
+cat > "$CONTENTS/Info.plist" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleDevelopmentRegion</key><string>it</string>
+<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+<key>CFBundleName</key><string>Mac Control Center</string>
+<key>CFBundleDisplayName</key><string>Mac Control Center</string>
+<key>CFBundleIdentifier</key><string>com.persico.mac-control-center</string>
+<key>CFBundleExecutable</key><string>MacControlCenter</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>__APP_VERSION__</string>
+<key>CFBundleVersion</key><string>__APP_VERSION__</string>
+<key>LSMinimumSystemVersion</key><string>13.0</string>
+<key>NSPrincipalClass</key><string>NSApplication</string>
+<key>LSUIElement</key><true/>
+<key>NSHighResolutionCapable</key><true/>
+</dict></plist>
+PLIST
+/usr/bin/sed -i '' "s/__APP_VERSION__/$APP_VERSION/g" "$CONTENTS/Info.plist"
+/usr/bin/xattr -c -r "$APP"
+/usr/bin/xattr -d com.apple.FinderInfo "$APP" 2>/dev/null || true
+/usr/bin/xattr -d 'com.apple.fileprovider.fpfs#P' "$APP" 2>/dev/null || true
+/usr/bin/codesign --force --deep --sign - "$APP" >/dev/null
+open "$APP"
+print "Mac Control Center installato e avviato: $APP"

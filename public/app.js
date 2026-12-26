@@ -2,11 +2,15 @@
   const $ = (selector) => document.querySelector(selector);
   const tokenParam = new URLSearchParams(location.search).get('token');
   if (tokenParam) { localStorage.setItem('mcc-token', tokenParam); history.replaceState({}, '', location.pathname); }
-  const token = localStorage.getItem('mcc-token');
-  let state = null, toastTimer = 0, confirmAction = null, pendingVolume = 0, volumeTimer = 0;
-  const headers = { 'Content-Type':'application/json', 'Authorization':`Bearer ${token || ''}` };
+  let token = localStorage.getItem('mcc-token') || '';
+  let state = null, toastTimer = 0, confirmAction = null, pendingVolume = 0, volumeTimer = 0, refreshTimer = 0, scheduledRefresh = 0, localSessionChecked = false;
+  const headers = { 'Content-Type':'application/json', 'Authorization':`Bearer ${token}` };
+  const localHost = ['127.0.0.1','localhost','::1'].includes(location.hostname);
+  async function ensureToken(){ if(localSessionChecked)return; localSessionChecked=true; if(localHost){try{const r=await fetch('/api/local-session',{cache:'no-store'});if(r.ok){const d=await r.json();token=d.token;localStorage.setItem('mcc-token',token);headers.Authorization=`Bearer ${token}`;}}catch{}}}
   const api = async (path, body) => {
-    const response = await fetch(path, { method:body ? 'POST' : 'GET', headers, body:body ? JSON.stringify(body) : undefined, cache:'no-store' });
+    await ensureToken();
+    let response = await fetch(path, { method:body ? 'POST' : 'GET', headers, body:body ? JSON.stringify(body) : undefined, cache:'no-store' });
+    if(response.status===401&&localHost){localSessionChecked=false;await ensureToken();response=await fetch(path,{method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined,cache:'no-store'});}
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || 'Comando non riuscito');
     return data;
@@ -22,8 +26,11 @@
     list.forEach(name => { const option = new Option(name, name); el.add(option); });
     el.value = list.includes(previous) ? previous : (current || list[0]);
   }
+  function renderQuickActions(s) {
+    const grid=$('#quickGrid');grid.replaceChildren();const defaults=[{kind:'app',name:'Safari',label:'Safari'},{kind:'app',name:'Spotify',label:'Spotify'},{kind:'app',name:'Music',label:'Musica'},{kind:'app',name:'System Settings',label:'Impostazioni'}];const actions=(s.config?.quickActions?.length?s.config.quickActions:defaults).slice(0,8);actions.forEach(item=>{const b=document.createElement('button');b.className='quick-card glass';b.dataset.action=item.kind;b.dataset.name=item.name;const symbol=document.createElement('span');symbol.className=`quick-symbol ${item.kind==='shortcut'?'shortcut':'safari'}`;symbol.textContent=item.kind==='shortcut'?'⌘':'◉';const copy=document.createElement('span');const title=document.createElement('b');title.textContent=item.label||item.name;const meta=document.createElement('small');meta.textContent=item.kind==='shortcut'?'Shortcut Mac':'Apri app';copy.append(title,meta);const arrow=document.createElement('i');arrow.textContent='↗';b.append(symbol,copy,arrow);grid.append(b);});
+  }
   function render(s) {
-    state = s;
+    state = s;renderQuickActions(s);document.body.classList.toggle('dawn',s.config?.appearance==='dawn');$('#appVersion').textContent=`v${s.version||'0.2.0'}`;const interval=Number(s.config?.refreshSeconds)||12;if(interval!==scheduledRefresh){scheduledRefresh=interval;clearInterval(refreshTimer);refreshTimer=setInterval(()=>refresh(true),interval*1000);}
     $('#connection').classList.remove('offline'); $('#connection span').textContent = 'Mac connesso';
     $('#deviceName').textContent = 'Mac collegato'; $('#activeApp').textContent = s.activeApp || 'Pronto'; $('#uptime').textContent = elapsed(s.uptime || 0);
     $('#volumeValue').textContent = s.volume; $('#volumeSlider').value = s.volume; $('#volumeSlider').style.setProperty('--progress', `${s.volume}%`);
@@ -46,11 +53,10 @@
   $('#previousBtn').addEventListener('click',() => media('previous')); $('#nextBtn').addEventListener('click',() => media('next')); $('#playBtn').addEventListener('click',() => media('toggle'));
   $('#wifiToggle').addEventListener('click',() => act({type:'wifi',value:!state?.wifi?.on},state?.wifi?.on ? 'Wi‑Fi disattivato' : 'Wi‑Fi attivato'));
   $('#bluetoothToggle').addEventListener('click',() => { if (!state?.bluetooth?.available) return showToast('Installa blueutil sul Mac: brew install blueutil'); act({type:'bluetooth',value:!state.bluetooth.on},state.bluetooth.on ? 'Bluetooth disattivato' : 'Bluetooth attivato'); });
-  $('#quickGrid').addEventListener('click', event => { const button=event.target.closest('.quick-card'); if(!button)return; if(button.dataset.action==='shortcut'){ if(button.dataset.name) return act({type:'shortcut',name:button.dataset.name},`Avviata: ${button.dataset.name}`); return openShortcuts(); } act({type:'app',name:button.dataset.app},`Apro ${button.dataset.app}`); });
+  $('#quickGrid').addEventListener('click', event => { const button=event.target.closest('.quick-card'); if(!button)return; const name=button.dataset.name;if(button.dataset.action==='shortcut')return act({type:'shortcut',name},`Avviata: ${name}`);act({type:'app',name},`Apro ${name}`); });
   const shortcutDialog = $('#shortcutDialog');
-  function renderPinned() { document.querySelectorAll('.pinned-shortcut').forEach(el=>el.remove()); const pinned=JSON.parse(localStorage.getItem('mcc-pinned')||'[]'); pinned.slice(0,4).forEach(name=>{const b=document.createElement('button');b.className='quick-card glass pinned-shortcut';b.dataset.action='shortcut';b.dataset.name=name;b.innerHTML='<span class="quick-symbol shortcut">⌘</span><span><b></b><small>Shortcut Mac</small></span><i>↗</i>';b.querySelector('b').textContent=name;$('#quickGrid').append(b);}); }
-  function openShortcuts() { const list = $('#shortcutList'); list.innerHTML = ''; const pinned=JSON.parse(localStorage.getItem('mcc-pinned')||'[]'); (state?.shortcuts || []).forEach(name => { const row=document.createElement('div'); row.className='shortcut-item'; const runButton=document.createElement('button'); runButton.className='shortcut-run'; runButton.textContent=name; runButton.addEventListener('click',async()=>{shortcutDialog.close();await act({type:'shortcut',name},`Avviata: ${name}`)}); const pinButton=document.createElement('button'); pinButton.className='pin-button'; pinButton.setAttribute('aria-label',pinned.includes(name)?'Rimuovi dai comandi rapidi':'Aggiungi ai comandi rapidi'); pinButton.textContent=pinned.includes(name)?'★':'☆'; pinButton.addEventListener('click',()=>{let next=JSON.parse(localStorage.getItem('mcc-pinned')||'[]');next=next.includes(name)?next.filter(x=>x!==name):[...next,name].slice(-4);localStorage.setItem('mcc-pinned',JSON.stringify(next));renderPinned();openShortcuts();}); row.append(runButton,pinButton); list.append(row); }); if (!list.children.length) { const empty=document.createElement('p'); empty.textContent='Non ho trovato shortcut. Crea una nell’app Comandi Rapidi sul Mac, poi aggiorna.'; list.append(empty); } shortcutDialog.showModal(); }
-  $('#chooseShortcut').addEventListener('click',openShortcuts); $('#customizeBtn').addEventListener('click',openShortcuts);
+  function openShortcuts() { const list=$('#shortcutList');list.innerHTML='';const pinned=(state?.config?.quickActions||[]).filter(x=>x.kind==='shortcut').map(x=>x.name);(state?.shortcuts||[]).forEach(name=>{const row=document.createElement('div');row.className='shortcut-item';const runButton=document.createElement('button');runButton.className='shortcut-run';runButton.textContent=name;runButton.addEventListener('click',async()=>{shortcutDialog.close();await act({type:'shortcut',name},`Avviata: ${name}`)});const pinButton=document.createElement('button');pinButton.className='pin-button';pinButton.setAttribute('aria-label',pinned.includes(name)?'Rimuovi dai comandi rapidi':'Aggiungi ai comandi rapidi');pinButton.textContent=pinned.includes(name)?'★':'☆';pinButton.addEventListener('click',async()=>{let actions=[...(state?.config?.quickActions||[])];if(pinned.includes(name))actions=actions.filter(a=>!(a.kind==='shortcut'&&a.name===name));else if(actions.length<8)actions.push({kind:'shortcut',name,label:name});else return showToast('Puoi aggiungere al massimo 8 comandi');try{await api('/api/settings',{quickActions:actions,refreshSeconds:state.config.refreshSeconds,appearance:state.config.appearance});shortcutDialog.close();await refresh(true);openShortcuts();}catch(e){showToast(e.message);}});row.append(runButton,pinButton);list.append(row);});if(!list.children.length){const empty=document.createElement('p');empty.textContent='Non ho trovato shortcut. Crea una nell’app Comandi Rapidi sul Mac, poi aggiorna.';list.append(empty);}shortcutDialog.showModal();}
+  $('#chooseShortcut').addEventListener('click',openShortcuts); $('#customizeBtn').addEventListener('click',()=>{location.href=`/settings?token=${encodeURIComponent(token||'')}`;});
   $('.close-dialog').addEventListener('click',()=>shortcutDialog.close());
   const confirmDialog = $('#confirmDialog');
   const powerText = {lock:['Bloccare il Mac?','Lo schermo si bloccherà e il Mac resterà attivo.'],sleep:['Mettere il Mac in stop?','Il Mac entrerà in stop; la rete potrebbe interrompersi.'],restart:['Riavviare il Mac?','Le app aperte potrebbero chiudersi.'],shutdown:['Spegnere il Mac?','Le app aperte potrebbero chiudersi.']};
@@ -59,5 +65,5 @@
   $('#confirmPower').addEventListener('click',async()=>{confirmDialog.close();if(confirmAction)await act({type:'power',action:confirmAction},confirmAction==='shutdown'?'Spegnimento richiesto':'Comando inviato');});
   const onboarding = $('#onboarding'); if (!localStorage.getItem('mcc-onboarded') && /iPhone|iPad|iPod/i.test(navigator.userAgent) && !window.navigator.standalone) onboarding.hidden=false;
   $('#dismissOnboarding').addEventListener('click',()=>{localStorage.setItem('mcc-onboarded','1');onboarding.hidden=true;});
-  renderPinned(); refresh(); setInterval(()=>refresh(true),12000);
+  refresh();
 })();

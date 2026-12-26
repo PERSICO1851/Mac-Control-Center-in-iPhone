@@ -1,0 +1,215 @@
+import AppKit
+import Foundation
+
+@main
+final class MacControlCenterStatusApp: NSObject, NSApplicationDelegate {
+    private var statusItem: NSStatusItem!
+    private var serverProcess: Process?
+    private var bootstrapProcess: Process?
+    private var token = ""
+    private let port = 8787
+    private var lastStatus = "Server fermo"
+    private var lastError: String?
+
+    private var serverFolder: URL {
+        Bundle.main.resourceURL!.appendingPathComponent("Server", isDirectory: true)
+    }
+
+    static func main() {
+        let app = NSApplication.shared
+        let delegate = MacControlCenterStatusApp()
+        app.delegate = delegate
+        app.setActivationPolicy(.accessory)
+        delegate.applicationDidFinishLaunching(Notification(name: NSApplication.didFinishLaunchingNotification))
+        app.run()
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        guard statusItem == nil else { return }
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        if let button = statusItem.button {
+            button.image = NSImage(systemSymbolName: "slider.horizontal.3", accessibilityDescription: "Mac Control Center")
+            button.toolTip = "Mac Control Center"
+        }
+        rebuildMenu()
+        startServer()
+    }
+
+    private var isRunning: Bool { serverProcess?.isRunning == true }
+    private var isStarting: Bool { bootstrapProcess?.isRunning == true }
+
+    private func rebuildMenu() {
+        let menu = NSMenu()
+        let status = NSMenuItem(title: isRunning ? "Mac Control Center · attivo" : lastStatus, action: nil, keyEquivalent: "")
+        status.isEnabled = false
+        menu.addItem(status)
+        if let error = lastError {
+            let item = NSMenuItem(title: error, action: nil, keyEquivalent: "")
+            item.isEnabled = false
+            menu.addItem(item)
+        }
+        menu.addItem(.separator())
+        menu.addItem(makeItem("Apri hub sul Mac", #selector(openHub), enabled: isRunning))
+        menu.addItem(makeItem("Personalizza comandi e aspetto", #selector(openSettings), enabled: isRunning))
+        menu.addItem(makeItem("Controlla dipendenze", #selector(openSetup), enabled: isRunning))
+        menu.addItem(makeItem("Copia link per iPhone", #selector(copyPhoneLink), enabled: isRunning))
+        menu.addItem(.separator())
+        menu.addItem(makeItem(isRunning ? "Riavvia server" : (isStarting ? "Installazione Node.js…" : "Avvia server"), #selector(toggleServer), enabled: !isStarting))
+        if isRunning { menu.addItem(makeItem("Ferma server", #selector(stopServer))) }
+        menu.addItem(.separator())
+        menu.addItem(makeItem("Esci", #selector(quitApp), key: "q"))
+        statusItem.menu = menu
+    }
+
+    private func makeItem(_ title: String, _ action: Selector, enabled: Bool = true, key: String = "") -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
+        item.target = self
+        item.isEnabled = enabled
+        return item
+    }
+
+    private func startServer() {
+        guard !isRunning, !isStarting else { return }
+        guard let node = ["/opt/homebrew/bin/node", "/usr/local/bin/node", "/usr/bin/node"].first(where: { FileManager.default.isExecutableFile(atPath: $0) }) else {
+            installNodeWithHomebrew()
+            return
+        }
+        let serverFile = serverFolder.appendingPathComponent("server.js")
+        guard FileManager.default.fileExists(atPath: serverFile.path) else {
+            lastStatus = "File server mancanti"
+            lastError = "Ricostruisci l’app dal repository con Build Menu Bar App.command."
+            rebuildMenu()
+            return
+        }
+        token = UUID().uuidString.replacingOccurrences(of: "-", with: "") + UUID().uuidString.replacingOccurrences(of: "-", with: "")
+        let child = Process()
+        child.executableURL = URL(fileURLWithPath: node)
+        child.arguments = [serverFile.path]
+        child.currentDirectoryURL = serverFolder
+        child.environment = ProcessInfo.processInfo.environment.merging(["PORT": "\(port)", "MCC_TOKEN": token]) { _, new in new }
+        child.standardOutput = FileHandle.nullDevice
+        child.standardError = FileHandle.nullDevice
+        child.terminationHandler = { [weak self] _ in
+            DispatchQueue.main.async {
+                guard self?.serverProcess === child else { return }
+                self?.serverProcess = nil
+                self?.lastStatus = "Server fermo"
+                self?.rebuildMenu()
+            }
+        }
+        do {
+            try child.run()
+            serverProcess = child
+            lastStatus = "Attivo sulla rete locale · porta \(port)"
+            lastError = nil
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in self?.openSetup() }
+        } catch {
+            serverProcess = nil
+            lastStatus = "Avvio non riuscito"
+            lastError = error.localizedDescription
+        }
+        rebuildMenu()
+    }
+
+
+    private func installNodeWithHomebrew() {
+        guard let brew = ["/opt/homebrew/bin/brew", "/usr/local/bin/brew"].first(where: { FileManager.default.isExecutableFile(atPath: $0) }) else {
+            lastStatus = "Node.js e Homebrew richiesti"
+            lastError = "Installa Homebrew dal sito ufficiale, poi riapri l’app."
+            rebuildMenu()
+            return
+        }
+        lastStatus = "Installazione automatica di Node.js…"
+        lastError = nil
+        let child = Process()
+        child.executableURL = URL(fileURLWithPath: brew)
+        child.arguments = ["install", "node"]
+        child.standardOutput = FileHandle.nullDevice
+        child.standardError = FileHandle.nullDevice
+        child.terminationHandler = { [weak self] process in
+            DispatchQueue.main.async {
+                guard let self, self.bootstrapProcess === child else { return }
+                self.bootstrapProcess = nil
+                if process.terminationStatus == 0 {
+                    self.lastStatus = "Node.js pronto · avvio server"
+                    self.lastError = nil
+                    self.startServer()
+                } else {
+                    self.lastStatus = "Installazione Node.js non riuscita"
+                    self.lastError = "Controlla Homebrew e riprova dal menu."
+                    self.rebuildMenu()
+                }
+            }
+        }
+        do { try child.run(); bootstrapProcess = child; rebuildMenu() }
+        catch { lastStatus = "Installazione non riuscita"; lastError = error.localizedDescription; rebuildMenu() }
+    }
+
+    @objc private func toggleServer() {
+        if isRunning {
+            stopServer()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in self?.startServer() }
+        } else { startServer() }
+    }
+
+    @objc private func stopServer() {
+        guard let child = serverProcess, child.isRunning else { serverProcess = nil; lastStatus = "Server fermo"; rebuildMenu(); return }
+        serverProcess = nil
+        child.terminate()
+        lastStatus = "Server fermo"
+        rebuildMenu()
+    }
+
+    @objc private func openHub() {
+        guard let url = URL(string: "http://127.0.0.1:\(port)/?token=\(token)") else { return }
+        NSWorkspace.shared.open(url)
+    }
+
+    @objc private func openSetup() {
+        guard let url = URL(string: "http://127.0.0.1:\(port)/setup?token=\(token)") else { return }
+        NSWorkspace.shared.open(url)
+    }
+
+    @objc private func openSettings() {
+        guard let url = URL(string: "http://127.0.0.1:\(port)/settings?token=\(token)") else { return }
+        NSWorkspace.shared.open(url)
+    }
+
+    @objc private func copyPhoneLink() {
+        let address = localAddress()
+        guard let url = URL(string: "http://\(address):\(port)/?token=\(token)") else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(url.absoluteString, forType: .string)
+        lastStatus = "Link iPhone copiato"
+        rebuildMenu()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) { [weak self] in
+            guard let self, self.isRunning else { return }
+            self.lastStatus = "Attivo sulla rete locale · porta \(self.port)"
+            self.rebuildMenu()
+        }
+    }
+
+    private func localAddress() -> String {
+        for iface in ["en0", "en1", "en2"] {
+            let task = Process()
+            task.executableURL = URL(fileURLWithPath: "/usr/sbin/ipconfig")
+            task.arguments = ["getifaddr", iface]
+            let pipe = Pipe()
+            task.standardOutput = pipe
+            task.standardError = FileHandle.nullDevice
+            do {
+                try task.run()
+                let data = pipe.fileHandleForReading.readDataToEndOfFile()
+                task.waitUntilExit()
+                let value = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                if task.terminationStatus == 0 && !value.isEmpty { return value }
+            } catch { continue }
+        }
+        return "127.0.0.1"
+    }
+
+    @objc private func quitApp() {
+        stopServer()
+        NSApplication.shared.terminate(nil)
+    }
+}

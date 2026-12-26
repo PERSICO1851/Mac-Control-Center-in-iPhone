@@ -5,6 +5,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const crypto = require('node:crypto');
+const { load:loadConfig, save:saveConfig } = require('./config');
+const pkg = require('./package.json');
 const { execFile, spawn } = require('node:child_process');
 const { promisify } = require('node:util');
 const run = promisify(execFile);
@@ -18,9 +20,13 @@ const PORT = Number(process.env.PORT || 8787);
 const TOKEN = process.env.MCC_TOKEN || crypto.randomBytes(24).toString('hex');
 const ROOT = __dirname;
 const MIME = { '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.json':'application/json; charset=utf-8', '.svg':'image/svg+xml', '.webmanifest':'application/manifest+json' };
-const appWhitelist = ['Safari','Google Chrome','Music','Spotify','TV','QuickTime Player','VLC','IINA','System Settings','Finder','Notes','Calendar','Messages','Mail','Photos','Arc','Firefox','Visual Studio Code','Terminal','Shortcuts'];
 const shortcutWhitelist = new Set();
+let shortcutCache = [];
+let shortcutCacheAt = 0;
+let appCache = [];
+let appCacheAt = 0;
 const startedAt = Date.now();
+let dependencyInstall = { status:'idle', message:'Controllo iniziale', updatedAt:Date.now() };
 
 function json(res, status, value) {
   const body = JSON.stringify(value);
@@ -31,18 +37,30 @@ function auth(req) {
   const header = req.headers.authorization || '';
   return header === `Bearer ${TOKEN}`;
 }
+function isLoopback(req) { return ['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress || ''); }
 function safeName(value) { return typeof value === 'string' && value.length > 0 && value.length < 120 && !/[\r\n\0]/.test(value); }
 async function command(file, args = [], timeout = 5000) {
   try { const { stdout = '' } = await run(file, args, { timeout, maxBuffer: 1024 * 1024 }); return { ok:true, output:stdout.trim() }; }
   catch (error) { return { ok:false, error:(error.stderr || error.message || 'Comando non disponibile').toString().trim() }; }
 }
-function appList() { return appWhitelist; }
-async function listShortcuts() {
-  const result = await command('/usr/bin/shortcuts', ['list'], 10000);
-  if (!result.ok) return [];
-  return result.output.split('\n').map(s => s.trim()).filter(Boolean).slice(0, 100);
+function appList(force = false) {
+  if (!force && Date.now() - appCacheAt < 60000) return appCache;
+  const homeApps = path.join(os.homedir(), 'Applications');
+  const roots = ['/Applications', '/System/Applications', homeApps];
+  const names = new Set(['Finder','Shortcuts','System Settings']);
+  for (const root of roots) {
+    try { for (const entry of fs.readdirSync(root)) if (entry.endsWith('.app')) names.add(entry.slice(0,-4)); } catch {}
+  }
+  appCache = [...names].sort((a,b)=>a.localeCompare(b)); appCacheAt = Date.now(); return appCache;
 }
-async function refreshShortcuts() { const list = await listShortcuts(); shortcutWhitelist.clear(); list.forEach(s => shortcutWhitelist.add(s)); }
+async function listShortcuts(force = false) {
+  if (!force && Date.now() - shortcutCacheAt < 30000) return shortcutCache;
+  const result = await command('/usr/bin/shortcuts', ['list'], 5000);
+  if (result.ok) shortcutCache = result.output.split('\n').map(s => s.trim()).filter(Boolean).slice(0, 100);
+  shortcutCacheAt = Date.now();
+  return shortcutCache;
+}
+async function refreshShortcuts() { const list = await listShortcuts(true); shortcutWhitelist.clear(); list.forEach(s => shortcutWhitelist.add(s)); }
 async function audioDevices(type) {
   const result = await command('/opt/homebrew/bin/SwitchAudioSource', ['-a','-t',type]);
   if (!result.ok) {
@@ -64,40 +82,78 @@ function networkInfo() {
   for (const [iface, rows] of Object.entries(os.networkInterfaces())) for (const row of rows || []) if (row.family === 'IPv4' && !row.internal) entries.push({ iface, address:row.address });
   return entries;
 }
+
+function findExecutable(paths) { return paths.find(candidate => { try { fs.accessSync(candidate, fs.constants.X_OK); return true; } catch { return false; } }) || null; }
+async function dependencyState() {
+  const brew = findExecutable(['/opt/homebrew/bin/brew','/usr/local/bin/brew']);
+  const audio = findExecutable(['/opt/homebrew/bin/SwitchAudioSource','/usr/local/bin/SwitchAudioSource']);
+  const bluetooth = findExecutable(['/opt/homebrew/bin/blueutil','/usr/local/bin/blueutil']);
+  return {
+    node:{ installed:true, version:process.version, required:'18+' },
+    homebrew:{ installed:!!brew, path:brew },
+    audio:{ installed:!!audio, path:audio, package:'switchaudio-osx', description:'Selezione dispositivo audio' },
+    bluetooth:{ installed:!!bluetooth, path:bluetooth, package:'blueutil', description:'Controllo Bluetooth' },
+    install:dependencyInstall
+  };
+}
+function startDependencyInstall() {
+  if (dependencyInstall.status === 'running') return;
+  const brew = findExecutable(['/opt/homebrew/bin/brew','/usr/local/bin/brew']);
+  if (!brew) { dependencyInstall = { status:'blocked', message:'Homebrew non è installato. Installa Homebrew, poi riavvia l’app.', updatedAt:Date.now() }; return; }
+  const packages = [];
+  if (!findExecutable(['/opt/homebrew/bin/SwitchAudioSource','/usr/local/bin/SwitchAudioSource'])) packages.push('switchaudio-osx');
+  if (!findExecutable(['/opt/homebrew/bin/blueutil','/usr/local/bin/blueutil'])) packages.push('blueutil');
+  if (!packages.length) { dependencyInstall = { status:'done', message:'Tutte le dipendenze opzionali sono pronte.', updatedAt:Date.now() }; return; }
+  dependencyInstall = { status:'running', message:`Homebrew installa ${packages.join(' e ')}…`, updatedAt:Date.now() };
+  const child = spawn(brew,['install',...packages],{ stdio:['ignore','ignore','pipe'] });
+  let errorTail = '';
+  child.stderr.on('data',chunk => { errorTail = (errorTail + chunk.toString()).slice(-800); });
+  child.on('error',error => { dependencyInstall = { status:'error', message:`Installazione non riuscita: ${error.message}`, updatedAt:Date.now() }; });
+  child.on('close',code => {
+    if (code === 0) dependencyInstall = { status:'done', message:'Dipendenze installate. Aggiorno lo stato…', updatedAt:Date.now() };
+    else dependencyInstall = { status:'error', message:`Homebrew ha terminato con codice ${code}. ${errorTail.trim().slice(-300)}`, updatedAt:Date.now() };
+  });
+}
+
 function parseVolume(out) { const n = Number(out.trim()); return Number.isFinite(n) ? n : 50; }
 async function systemState() {
-  const volume = await command('/usr/bin/osascript', ['-e','output volume of (get volume settings)']);
-  const muted = await command('/usr/bin/osascript', ['-e','output muted of (get volume settings)']);
-  const music = await command('/usr/bin/osascript', ['-e','tell application "System Events" to get name of first application process whose frontmost is true']);
-  const [outputs, inputs, currentOutput, currentInput] = await Promise.all([audioDevices('output'), audioDevices('input'), currentAudio('output'), currentAudio('input')]);
-  let track = { app:null, title:'', artist:'', state:'stopped' };
-  for (const [name, script] of [
-    ['Music','tell application "Music" to if it is running then return (get {name of current track, artist of current track, player state as text})'],
-    ['Spotify','tell application "Spotify" to if it is running then return (get {name of current track, artist of current track, player state as text})']
-  ]) {
-    const r = await command('/usr/bin/osascript', ['-e',script]);
-    if (r.ok && r.output) { const [title='', artist='', state='stopped'] = r.output.split(', '); track = { app:name, title, artist, state:state.toLowerCase() }; break; }
-  }
-  const wifiHardware = await command('/usr/sbin/networksetup', ['-listallhardwareports']);
+  const trackScript = `if application "Music" is running then
+ tell application "Music" to return "Music|" & (get name of current track) & "|" & (get artist of current track) & "|" & (get player state as text)
+else if application "Spotify" is running then
+ tell application "Spotify" to return "Spotify|" & (get name of current track) & "|" & (get artist of current track) & "|" & (get player state as text)
+end if`;
+  const wifiHardwarePromise = command('/usr/sbin/networksetup', ['-listallhardwareports'], 2500);
+  const [volume, muted, trackResult, outputs, inputs, currentOutput, currentInput, wifiHardware, blueA, blueB, shortcuts] = await Promise.all([
+    command('/usr/bin/osascript', ['-e','output volume of (get volume settings)'], 2500),
+    command('/usr/bin/osascript', ['-e','output muted of (get volume settings)'], 2500),
+    command('/usr/bin/osascript', ['-e',trackScript], 2500),
+    audioDevices('output'), audioDevices('input'), currentAudio('output'), currentAudio('input'), wifiHardwarePromise,
+    command('/opt/homebrew/bin/blueutil', ['--power'], 2500),
+    command('/usr/local/bin/blueutil', ['--power'], 2500),
+    listShortcuts()
+  ]);
+  const trackParts = trackResult.ok ? trackResult.output.split('|') : [];
+  const track = trackParts.length >= 4 ? { app:trackParts[0], title:trackParts[1], artist:trackParts[2], state:trackParts[3].toLowerCase() } : { app:null,title:'',artist:'',state:'stopped' };
   const blocks = wifiHardware.output.split(/\n\s*\n/);
   const wifiBlock = blocks.find(b => /Hardware Port: (Wi-Fi|AirPort)/i.test(b)) || '';
   const wifiDevice = (wifiBlock.match(/Device: (\S+)/) || [])[1];
-  const wifiPower = wifiDevice ? await command('/usr/sbin/networksetup', ['-getairportpower',wifiDevice]) : { ok:false };
-  const bt = await command('/opt/homebrew/bin/blueutil', ['--power']);
-  const btResult = bt.ok ? bt : await command('/usr/local/bin/blueutil', ['--power']);
+  const wifiPower = wifiDevice ? await command('/usr/sbin/networksetup', ['-getairportpower',wifiDevice], 2500) : { ok:false, output:'' };
+  const btResult = blueA.ok ? blueA : blueB;
   return {
     volume:volume.ok ? parseVolume(volume.output) : 50,
     muted:muted.ok ? muted.output.toLowerCase() === 'true' : false,
-    activeApp:music.ok ? music.output : 'Mac',
+    activeApp:track.app || 'Mac pronto',
     track,
     audio:{ outputs:outputs.devices, inputs:inputs.devices, output:currentOutput, input:currentInput, available:outputs.available && inputs.available, hint:outputs.hint || inputs.hint || null },
     wifi:{ available:!!wifiDevice, on:/on/i.test(wifiPower.output || ''), interface:wifiDevice || null },
     bluetooth:{ available:btResult.ok, on:btResult.ok ? btResult.output.trim() === '1' : null, hint:'Installa blueutil con: brew install blueutil' },
-    shortcuts:await listShortcuts(),
-    apps:appList(),
+    shortcuts,
+    config:loadConfig(appList(), shortcuts),
+    version:pkg.version,
     uptime:Math.floor((Date.now() - startedAt) / 1000)
   };
 }
+
 function play(app, action) {
   const verb = ({ play:'play', pause:'pause', toggle:'playpause', next:'next track', previous:'previous track' })[action];
   if (!verb) return Promise.resolve({ ok:false, error:'Azione non valida' });
@@ -132,7 +188,7 @@ async function doAction(body) {
     return r;
   }
   if (type === 'app') {
-    if (!appWhitelist.includes(body.name)) return { ok:false, error:'App non consentita' };
+    if (!appList().includes(body.name)) return { ok:false, error:'App non trovata sul Mac' };
     return command('/usr/bin/open', ['-a',body.name]);
   }
   if (type === 'shortcut') {
@@ -156,6 +212,18 @@ function bodyJson(req) {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   if (req.method === 'GET' && url.pathname === '/api/hello') return json(res,200,{ ok:true, name:'Mac Control Center' });
+  if (req.method === 'GET' && url.pathname === '/api/local-session') {
+    if (!isLoopback(req)) return json(res,403,{ error:'Sessione locale non consentita' });
+    return json(res,200,{ token:TOKEN });
+  }
+  if (req.method === 'GET' && url.pathname === '/setup') {
+    res.writeHead(200, { 'Content-Type':'text/html; charset=utf-8', 'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff' });
+    return fs.createReadStream(path.join(ROOT,'public','setup.html')).pipe(res);
+  }
+  if (req.method === 'GET' && url.pathname === '/settings') {
+    res.writeHead(200, { 'Content-Type':'text/html; charset=utf-8', 'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff' });
+    return fs.createReadStream(path.join(ROOT,'public','settings.html')).pipe(res);
+  }
   if (req.method === 'GET' && url.pathname === '/') {
     res.writeHead(200, { 'Content-Type':'text/html; charset=utf-8', 'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff' });
     return fs.createReadStream(path.join(ROOT,'public','index.html')).pipe(res);
@@ -163,6 +231,16 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname.startsWith('/api/')) {
     if (!auth(req)) return json(res,401,{ error:'Sessione non autorizzata' });
     if (req.method === 'GET' && url.pathname === '/api/state') return json(res,200,await systemState());
+    if (req.method === 'GET' && url.pathname === '/api/dependencies') return json(res,200,await dependencyState());
+    if (req.method === 'POST' && url.pathname === '/api/dependencies/install') { startDependencyInstall(); return json(res,200,{ ok:true,install:dependencyInstall }); }
+    if (req.method === 'GET' && url.pathname === '/api/settings') {
+      const shortcuts = await listShortcuts(true); const apps = appList(true);
+      return json(res,200,{ config:loadConfig(apps,shortcuts), apps, shortcuts, version:pkg.version });
+    }
+    if (req.method === 'POST' && url.pathname === '/api/settings') {
+      try { const body = await bodyJson(req); const shortcuts = await listShortcuts(true); const apps = appList(true); const config = saveConfig(body,apps,shortcuts); return json(res,200,{ ok:true,config }); }
+      catch (error) { return json(res,400,{ ok:false,error:error.message }); }
+    }
     if (req.method === 'POST' && url.pathname === '/api/action') {
       try { const body = await bodyJson(req); const result = await doAction(body); return json(res,result.ok ? 200 : 400,result); }
       catch (error) { return json(res,400,{ ok:false, error:error.message }); }
@@ -181,6 +259,19 @@ server.listen(PORT,'0.0.0.0', async () => {
   await refreshShortcuts();
   const addresses = networkInfo();
   console.log('\nMac Control Center è attivo.');
+  const deps = await dependencyState();
+  if (deps.homebrew.installed && (!deps.audio.installed || !deps.bluetooth.installed)) {
+    if (process.env.MCC_SKIP_AUTO_DEPENDENCIES !== '1') startDependencyInstall();
+    else dependencyInstall = { status:'idle', message:'Componenti mancanti; installazione saltata per il controllo di debug.', updatedAt:Date.now() };
+  } else if (!deps.homebrew.installed && (!deps.audio.installed || !deps.bluetooth.installed)) {
+    dependencyInstall = { status:'blocked', message:'Homebrew non è installato. Le funzioni base sono pronte; installa Homebrew per configurare tutti i controlli.', updatedAt:Date.now() };
+  } else {
+    dependencyInstall = { status:'done', message:'Tutte le dipendenze sono pronte.', updatedAt:Date.now() };
+  }
+  console.log('Controllo dipendenze:');
+  console.log(`  http://127.0.0.1:${PORT}/setup?token=${TOKEN}`);
+  console.log('Impostazioni sul Mac:');
+  console.log(`  http://127.0.0.1:${PORT}/settings?token=${TOKEN}`);
   console.log('Apri sul tuo iPhone, sulla stessa rete Wi-Fi:');
   addresses.forEach(({address}) => console.log(`  http://${address}:${PORT}/?token=${TOKEN}`));
   console.log('\nIl token è privato: non condividerlo. Premi Ctrl+C per fermare il server.\n');
