@@ -6,6 +6,7 @@ APP_VERSION="$(/usr/bin/awk -F '"' '/"version"/ {print $4; exit}' "$ROOT/package
 CONTENTS="$APP/Contents"
 RES="$CONTENTS/Resources"
 SRC="$ROOT/menubar/StatusApp.swift"
+ICONSET="$ROOT/.build/MacControlCenter.iconset"
 
 if /usr/bin/pgrep -x MacControlCenter >/dev/null 2>&1; then
   /usr/bin/pkill -x MacControlCenter >/dev/null 2>&1 || true
@@ -17,10 +18,18 @@ if ! command -v swiftc >/dev/null 2>&1; then
   exit 1
 fi
 rm -rf "$APP"
-mkdir -p "$CONTENTS/MacOS" "$RES/Server"
+rm -rf "$ICONSET"
+mkdir -p "$CONTENTS/MacOS" "$RES/Server" "$ROOT/.build"
+swift -module-cache-path "${TMPDIR:-/private/tmp}/mcc-swift-module-cache" "$ROOT/scripts/make-icon.swift" "$ICONSET"
+cp "$ROOT/.build/AppIcon.icns" "$RES/AppIcon.icns"
+cp "$ICONSET/icon_512x512.png" "$ROOT/public/icon-512.png"
+/usr/bin/sips -z 192 192 "$ROOT/public/icon-512.png" --out "$ROOT/public/icon-192.png" >/dev/null
 cp "$ROOT/server.js" "$ROOT/config.js" "$ROOT/package.json" "$RES/Server/"
 cp -R "$ROOT/public" "$RES/Server/public"
-swiftc -parse-as-library -O -module-cache-path "${TMPDIR:-/private/tmp}/mcc-swift-module-cache" -framework AppKit "$SRC" -o "$CONTENTS/MacOS/MacControlCenter"
+SWIFT_CACHE="${TMPDIR:-/private/tmp}/mcc-swift-module-cache"
+swiftc -parse-as-library -O -target arm64-apple-macos13.0 -module-cache-path "$SWIFT_CACHE" -framework AppKit "$SRC" -o "$ROOT/.build/MacControlCenter-arm64"
+swiftc -parse-as-library -O -target x86_64-apple-macos13.0 -module-cache-path "$SWIFT_CACHE" -framework AppKit "$SRC" -o "$ROOT/.build/MacControlCenter-x86_64"
+/usr/bin/lipo -create "$ROOT/.build/MacControlCenter-arm64" "$ROOT/.build/MacControlCenter-x86_64" -output "$CONTENTS/MacOS/MacControlCenter"
 cat > "$CONTENTS/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -31,6 +40,7 @@ cat > "$CONTENTS/Info.plist" <<'PLIST'
 <key>CFBundleDisplayName</key><string>Mac Control Center</string>
 <key>CFBundleIdentifier</key><string>com.persico.mac-control-center</string>
 <key>CFBundleExecutable</key><string>MacControlCenter</string>
+<key>CFBundleIconFile</key><string>AppIcon</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>__APP_VERSION__</string>
 <key>CFBundleVersion</key><string>__APP_VERSION__</string>
@@ -45,5 +55,11 @@ PLIST
 /usr/bin/xattr -d com.apple.FinderInfo "$APP" 2>/dev/null || true
 /usr/bin/xattr -d 'com.apple.fileprovider.fpfs#P' "$APP" 2>/dev/null || true
 /usr/bin/codesign --force --deep --sign - "$APP" >/dev/null
-open "$APP"
-print "Mac Control Center installato e avviato: $APP"
+mkdir -p "$ROOT/release"
+/usr/bin/ditto -c -k --sequesterRsrc --keepParent "$APP" "$ROOT/release/Mac-Control-Center-$APP_VERSION-macOS.zip"
+print "Archivio pronto per GitHub Releases: $ROOT/release/Mac-Control-Center-$APP_VERSION-macOS.zip"
+if open "$APP"; then
+  print "Mac Control Center avviato: $APP"
+else
+  print "Bundle compilato. Per aprirlo, fai clic destro su MacControlCenter.app e scegli Apri."
+fi

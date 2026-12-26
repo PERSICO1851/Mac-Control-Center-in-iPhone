@@ -2,6 +2,13 @@
 
 Le modifiche visibili agli utenti sono registrate qui. Il progetto usa Semantic Versioning.
 
+## 0.2.3 — 2026-12-26
+
+- Corretto il layout mobile sui viewport da 393 px: audio in colonna singola, griglia sistema a due colonne, selettori leggibili e pulsante Automazioni senza sovrapposizioni.
+- Aggiunta modalità compatta con tentativo di schermo intero e fallback automatico per Safari su iPhone.
+- Disegnata un’icona coordinata con tre controlli audio per l’app Mac e per l’installazione web su iPhone.
+- Preparato il bundle `.app` firmato localmente e il relativo archivio ZIP per GitHub Releases.
+
 ## 0.2.2 — 2026-12-26
 
 - Corretto il falso stato offline causato da un riferimento UI mancante; separati errori di rete ed errori di rendering.

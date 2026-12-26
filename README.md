@@ -26,7 +26,7 @@ La regolazione volume, musica, Shortcut e app funziona anche senza questi due st
 ## Avvio
 
 1. Scarica o clona questo repository sul Mac.
-2. Per l’icona sempre disponibile nella barra dei menu, fai doppio clic su `Build Menu Bar App.command`. Il Mac richiede Xcode Command Line Tools e Node.js 18+. La prima volta potrebbe chiedere di autorizzare l’apertura. L’icona del cursore a controlli compare nella barra dei menu; il server parte automaticamente.
+2. Per l’icona sempre disponibile nella barra dei menu, fai doppio clic su `Build Menu Bar App.command`. Il Mac richiede Xcode Command Line Tools e Node.js 18+. La prima volta potrebbe chiedere di autorizzare l’apertura. L’icona con i tre cursori compare nella barra dei menu; il server parte automaticamente. Il comando crea anche `release/Mac-Control-Center-<versione>-macOS.zip`, pronto da allegare a una release GitHub.
 3. Dal menu scegli **Personalizza comandi e aspetto** per modificare app, Shortcut preferite, ordine, etichette, tema e frequenza di aggiornamento senza toccare il codice.
 4. Scegli **Copia link per iPhone** e apri il link copiato in Safari sull’iPhone, sulla stessa rete Wi-Fi. Poi usa Condividi → **Aggiungi a schermata Home**.
 5. L’icona del menu apre l’hub e le impostazioni, copia il link e offre il toggle **Server ON/OFF** e il riavvio.
@@ -44,7 +44,7 @@ Il token viene creato una volta e conservato in un file con permessi privati, co
 
 ## Versioni
 
-Le release seguono Semantic Versioning. La versione corrente è **0.2.2**; ogni aggiornamento registra le modifiche in [CHANGELOG.md](CHANGELOG.md).
+Le release seguono Semantic Versioning. La versione corrente è **0.2.3**; ogni aggiornamento registra le modifiche in [CHANGELOG.md](CHANGELOG.md). Per installare il bundle compilato, scarica l’archivio macOS dalla sezione [GitHub Releases](https://github.com/PERSICO1851/Mac-Control-Center-in-iPhone/releases), decomprimilo e sposta `MacControlCenter.app` in Applicazioni. Il bundle è ad-hoc firmato: al primo avvio, se macOS lo blocca, fai clic destro sull’app e scegli **Apri**.
 
 ## Funzioni
 

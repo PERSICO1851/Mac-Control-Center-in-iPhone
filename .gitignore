@@ -3,3 +3,5 @@
 node_modules/
 *.log
 MacControlCenter.app/
+.build/
+release/
