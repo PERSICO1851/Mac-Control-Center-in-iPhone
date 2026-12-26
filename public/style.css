@@ -13,3 +13,48 @@
 .shortcut-item{display:flex;align-items:center;gap:8px;padding:4px 5px 4px 12px}.shortcut-run{flex:1;min-width:0;padding:7px 0;border:0;background:transparent;color:#e3e1ec;text-align:left;font:500 11px 'DM Sans',sans-serif;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.shortcut-run:hover{color:#cbbaff}.pin-button{width:31px;height:31px;border:1px solid #ffffff12;background:#ffffff07;border-radius:8px;color:#c5aaff;font-size:16px;cursor:pointer}.pin-button:hover{background:#ffffff13}
 
 body.dawn{--bg:#e9e9ef;--text:#24232e;background:radial-gradient(ellipse at 68% -12%,#d1c7f1 0,transparent 42%),#e9e9ef;color:#24232e}body.dawn .glass{background:linear-gradient(145deg,rgba(255,255,255,.77),rgba(243,242,248,.72));border-color:#ffffffb5;box-shadow:inset 0 1px #fff,0 16px 35px #39334e10}body.dawn .hero p,body.dawn .device-meta,body.dawn .card-title span:not(.mini-icon),body.dawn .range-labels,body.dawn .track-info span,body.dawn .system-card p,body.dawn footer{color:#696774}body.dawn .brand-copy strong,body.dawn .section-heading h2,body.dawn .device-name,body.dawn .card-title h3,body.dawn .track-info strong,body.dawn .system-card h3,body.dawn .power-copy strong{color:#292833}body.dawn .quick-card,body.dawn .toggle,body.dawn .mute-button,body.dawn .select-wrap,body.dawn .power-actions button{background-color:#423b4b08;color:#413e4b;border-color:#39334418}body.dawn .select-wrap select{color:#33313b}body.dawn .volume-value span,body.dawn .select-label{color:#73717d}
+
+/* Connessione e accessibilità */
+.connection-banner{display:flex;align-items:center;gap:12px;margin:12px 0 0;padding:13px 15px;border:1px solid #ff82914d;border-radius:15px;background:rgba(92,35,49,.46);color:#fff0f2;box-shadow:inset 0 1px rgba(255,255,255,.05)}
+.connection-banner[hidden]{display:none}
+.banner-mark{display:grid;place-items:center;flex:0 0 30px;height:30px;border-radius:10px;background:#ff82911c;color:#ff9eaa;font-weight:800}
+.connection-banner div{display:grid;gap:3px;flex:1;min-width:0}
+.connection-banner strong{font-size:12px;font-weight:700}
+.connection-banner small{font-size:11px;line-height:1.35;color:#e0b6bd}
+.banner-retry{min-height:40px;padding:0 13px;border:1px solid #ff9eaa38;border-radius:11px;background:#ff9eaa12;color:#ffe0e4;font:inherit;font-size:11px;font-weight:650;cursor:pointer}
+.live-pill.offline{border-color:#ff82914d;color:#ffabb5;background:#ff829110}
+.live-pill.offline b{background:#ff8291;box-shadow:0 0 10px #ff8291}
+.now-card:not(.is-playing) .equalizer i{animation:none;height:3px;opacity:.45}
+.icon-button,.mute-button,.media-controls button,.toggle,.outline-button,.power-actions button,.quick-card,.text-action,.banner-retry,.shortcut-run,.pin-button,.close-dialog,.close-confirm,.primary-button,.secondary-button,.danger-button{touch-action:manipulation}
+button:disabled,select:disabled,input:disabled{cursor:not-allowed;opacity:.48;filter:saturate(.6)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #c9b7ff;outline-offset:3px}
+.select-wrap{min-height:42px}
+.select-wrap select{font-size:12px;min-height:40px}
+.range{min-height:32px;touch-action:pan-y}
+.icon-button{width:42px;height:42px}
+.mute-button{width:42px;height:42px}
+.media-controls button{width:44px;height:44px}
+.media-controls .play-button{width:46px;height:46px}
+.connection{font-size:11px}
+.hero p,.device-meta,.card-title span:not(.mini-icon),.track-info span,.system-card p,footer{font-size:max(11px, .75rem)}
+.eyebrow,.brand-copy small,.section-heading .eyebrow,.range-labels,.select-label{font-size:9px}
+.quick-card{min-height:68px}
+.system-card{min-height:132px}
+footer{padding-top:16px}
+body.is-offline .audio-grid,body.is-offline .quick-grid,body.is-offline .system-grid,body.is-offline .power-bar{opacity:.64;transition:opacity .2s ease}
+body.is-offline .device-wave i{animation-play-state:paused}
+body.dawn .connection-banner{background:#fff1f2;border-color:#c9677866;color:#4f2029}
+body.dawn .connection-banner small{color:#71424a}
+body.dawn .banner-retry{background:#a7425612;border-color:#a7425644;color:#612934}
+@media(max-width:760px){
+  .shell{padding-top:max(12px,env(safe-area-inset-top));padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+  .connection-banner{align-items:flex-start}
+  .banner-retry{align-self:center;flex:0 0 auto}
+  .glass{backdrop-filter:blur(16px) saturate(130%);-webkit-backdrop-filter:blur(16px) saturate(130%)}
+  .aurora{display:none}
+}
+@media(max-width:390px){.connection-banner{gap:9px;padding:11px}.banner-mark{flex-basis:26px;height:26px}.connection-banner strong{font-size:11px}.connection-banner small{font-size:10px}.banner-retry{padding:0 10px}}
+@media(prefers-reduced-transparency:reduce){.glass{backdrop-filter:none;-webkit-backdrop-filter:none;background:#1d1e25f5}}
+@media(prefers-contrast:more){:root{--line:rgba(255,255,255,.25)}.card-title span:not(.mini-icon),.track-info span,.system-card p,.hero p,.device-meta{color:#c6c4ce}.connection-banner small{color:#ffe0e4}}
+
+.music{color:#ffd47d;background:#ffc75a1b}.app{color:#b7c5ff;background:#8399ff1b}.icon-button.loading svg{animation:spin .85s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}

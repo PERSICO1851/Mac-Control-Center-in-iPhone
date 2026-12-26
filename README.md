@@ -29,15 +29,22 @@ La regolazione volume, musica, Shortcut e app funziona anche senza questi due st
 2. Per l’icona sempre disponibile nella barra dei menu, fai doppio clic su `Build Menu Bar App.command`. Il Mac richiede Xcode Command Line Tools e Node.js 18+. La prima volta potrebbe chiedere di autorizzare l’apertura. L’icona del cursore a controlli compare nella barra dei menu; il server parte automaticamente.
 3. Dal menu scegli **Personalizza comandi e aspetto** per modificare app, Shortcut preferite, ordine, etichette, tema e frequenza di aggiornamento senza toccare il codice.
 4. Scegli **Copia link per iPhone** e apri il link copiato in Safari sull’iPhone, sulla stessa rete Wi-Fi. Poi usa Condividi → **Aggiungi a schermata Home**.
-5. L’icona del menu mostra i comandi per aprire l’hub, personalizzarlo, copiare il link, riavviare o fermare il server.
+5. L’icona del menu apre l’hub e le impostazioni, copia il link e offre il toggle **Server ON/OFF** e il riavvio.
 
 Per avviare solo dal Terminale, fai doppio clic su `start.command` oppure esegui `npm start`; in quel caso il server resta nella finestra Terminale.
+
+### Se l’iPhone non raggiunge il Mac
+
+- Nel menu del Mac controlla che **Server: ON** sia selezionato.
+- Collega iPhone e Mac alla stessa rete Wi-Fi. Le reti ospiti possono impedire ai dispositivi di vedersi; disattiva temporaneamente VPN o isolamento client per verificare.
+- Se il Mac o il router ha cambiato rete o indirizzo, copia di nuovo il link dal menu e riaprilo su iPhone. Non usare `localhost` o `127.0.0.1` sull’iPhone.
+- Se l’hub si apre ma mostra il link non valido, aggiorna il link dal menu del Mac.
 
 Il token viene creato una volta e conservato in un file con permessi privati, così il link iPhone resta valido dopo i riavvii. Il token autorizza i comandi al Mac. Quando la pagina viene aperta dal Mac stesso, ottiene una sessione locale limitata a loopback. Trattalo come una password: non pubblicarlo e non inviare il link a persone non fidate. Il server ascolta sulla rete locale e non crea un servizio cloud. Evita reti Wi-Fi pubbliche o non fidate.
 
 ## Versioni
 
-Le release seguono Semantic Versioning. La versione corrente è **0.2.1**; ogni aggiornamento registra le modifiche in [CHANGELOG.md](CHANGELOG.md).
+Le release seguono Semantic Versioning. La versione corrente è **0.2.2**; ogni aggiornamento registra le modifiche in [CHANGELOG.md](CHANGELOG.md).
 
 ## Funzioni
 

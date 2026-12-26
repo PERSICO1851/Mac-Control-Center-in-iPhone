@@ -3,18 +3,51 @@
   const tokenParam = new URLSearchParams(location.search).get('token');
   if (tokenParam) { localStorage.setItem('mcc-token', tokenParam); history.replaceState({}, '', location.pathname); }
   let token = localStorage.getItem('mcc-token') || '';
-  let state = null, toastTimer = 0, confirmAction = null, pendingVolume = 0, volumeTimer = 0, refreshTimer = 0, scheduledRefresh = 0, localSessionChecked = false;
+  let state = null, toastTimer = 0, confirmAction = null, pendingVolume = 0, volumeTimer = 0, refreshTimer = 0, scheduledRefresh = 0, localSessionChecked = false, refreshTask = null, quickActionSignature = '';
   const headers = { 'Content-Type':'application/json', 'Authorization':`Bearer ${token}` };
   const localHost = ['127.0.0.1','localhost','::1'].includes(location.hostname);
   async function ensureToken(){ if(localSessionChecked)return; localSessionChecked=true; if(localHost){try{const r=await fetch('/api/local-session',{cache:'no-store'});if(r.ok){const d=await r.json();token=d.token;localStorage.setItem('mcc-token',token);headers.Authorization=`Bearer ${token}`;}}catch{}}}
+  async function fetchWithTimeout(path, body) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 9000);
+    try {
+      return await fetch(path, { method:body ? 'POST' : 'GET', headers, body:body ? JSON.stringify(body) : undefined, cache:'no-store', signal:controller.signal });
+    } catch (error) {
+      if (error.name === 'AbortError') throw new Error('Il Mac non ha risposto entro 9 secondi');
+      throw new Error('Il Mac non è raggiungibile dalla rete corrente');
+    } finally { clearTimeout(timeout); }
+  }
   const api = async (path, body) => {
     await ensureToken();
-    let response = await fetch(path, { method:body ? 'POST' : 'GET', headers, body:body ? JSON.stringify(body) : undefined, cache:'no-store' });
-    if(response.status===401&&localHost){localSessionChecked=false;await ensureToken();response=await fetch(path,{method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined,cache:'no-store'});}
+    let response = await fetchWithTimeout(path, body);
+    if(response.status===401&&localHost){localSessionChecked=false;await ensureToken();response=await fetchWithTimeout(path,body);}
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || 'Comando non riuscito');
+    if (!response.ok) { const error = new Error(data.error || 'Comando non riuscito'); error.status = response.status; throw error; }
     return data;
   };
+  function setRemoteEnabled(enabled) {
+    ['#volumeSlider','#muteBtn','#outputSelect','#inputSelect','#previousBtn','#playBtn','#nextBtn','#wifiToggle','#bluetoothToggle','#chooseShortcut','#customizeBtn'].forEach(selector => { const el=$(selector); if(el)el.disabled=!enabled; });
+    $('#quickGrid').querySelectorAll('button').forEach(button => { button.disabled=!enabled; });
+    document.querySelectorAll('[data-power]').forEach(button => { button.disabled=!enabled; });
+    document.body.classList.toggle('is-offline',!enabled);
+  }
+  function setConnection(online, error) {
+    $('#connection').classList.toggle('offline',!online);
+    $('#connection span').textContent=online?'Mac connesso':error?.status===401?'Link da aggiornare':'Mac non raggiungibile';
+    $('#deviceStatus').classList.toggle('offline',!online);
+    $('#deviceStatus').lastChild.textContent=online?' CONNESSO':' OFFLINE';
+    $('#connectionBanner').hidden=online;
+    if(!online){
+      const expired=error?.status===401;
+      $('#connectionTitle').textContent=expired?'Aggiorna il link iPhone':'Il Mac non risponde';
+      $('#connectionHelp').textContent=expired?'Copia di nuovo il link dal menu del Mac e aprilo su iPhone.':'Verifica che il server sia ON e che Mac e iPhone siano sulla stessa rete Wi‑Fi.';
+      $('#deviceName').textContent=expired?'Link da aggiornare':'Mac non raggiungibile';
+      $('#activeApp').textContent='Ultimi dati non aggiornati';
+      $('#uptime').textContent='';
+    }
+    setRemoteEnabled(online);
+    if(online&&state){$('#wifiToggle').disabled=!state.wifi.available;$('#bluetoothToggle').disabled=!state.bluetooth.available;}
+  }
   function showToast(message) { const el = $('#toast'); el.textContent = message; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2300); }
   const elapsed = seconds => { if (seconds < 60) return 'attivo ora'; const mins = Math.floor(seconds/60); return mins < 60 ? `attivo da ${mins} min` : `attivo da ${Math.floor(mins/60)} h`; };
   function fillSelect(el, values, current, label) {
@@ -27,25 +60,27 @@
     el.value = list.includes(previous) ? previous : (current || list[0]);
   }
   function renderQuickActions(s) {
-    const grid=$('#quickGrid');grid.replaceChildren();const defaults=[{kind:'app',name:'Safari',label:'Safari'},{kind:'app',name:'Spotify',label:'Spotify'},{kind:'app',name:'Music',label:'Musica'},{kind:'app',name:'System Settings',label:'Impostazioni'}];const actions=(s.config?.quickActions?.length?s.config.quickActions:defaults).slice(0,8);actions.forEach(item=>{const b=document.createElement('button');b.className='quick-card glass';b.dataset.action=item.kind;b.dataset.name=item.name;const symbol=document.createElement('span');symbol.className=`quick-symbol ${item.kind==='shortcut'?'shortcut':'safari'}`;symbol.textContent=item.kind==='shortcut'?'⌘':'◉';const copy=document.createElement('span');const title=document.createElement('b');title.textContent=item.label||item.name;const meta=document.createElement('small');meta.textContent=item.kind==='shortcut'?'Shortcut Mac':'Apri app';copy.append(title,meta);const arrow=document.createElement('i');arrow.textContent='↗';b.append(symbol,copy,arrow);grid.append(b);});
+    const grid=$('#quickGrid');const defaults=[{kind:'app',name:'Safari',label:'Safari'},{kind:'app',name:'Spotify',label:'Spotify'},{kind:'app',name:'Music',label:'Musica'},{kind:'app',name:'System Settings',label:'Impostazioni'}];const actions=(s.config?.quickActions?.length?s.config.quickActions:defaults).slice(0,8);const signature=JSON.stringify(actions);if(signature===quickActionSignature)return;quickActionSignature=signature;grid.replaceChildren();actions.forEach(item=>{const b=document.createElement('button');b.className='quick-card glass';b.dataset.action=item.kind;b.dataset.name=item.name;const symbol=document.createElement('span');const iconKey=item.kind==='shortcut'?'shortcut':({Safari:'safari',Spotify:'spotify',Music:'music','System Settings':'settings'}[item.name]||'app');symbol.className=`quick-symbol ${iconKey}`;symbol.textContent=({shortcut:'⌘',safari:'◉',spotify:'♫',music:'♪',settings:'⚙',app:(item.label||item.name).slice(0,1).toUpperCase()})[iconKey];const copy=document.createElement('span');const title=document.createElement('b');title.textContent=item.label||item.name;const meta=document.createElement('small');meta.textContent=item.kind==='shortcut'?'Shortcut Mac':'Apri app';copy.append(title,meta);const arrow=document.createElement('i');arrow.textContent='↗';b.append(symbol,copy,arrow);grid.append(b);});
   }
   function render(s) {
-    state = s;renderQuickActions(s);document.body.classList.toggle('dawn',s.config?.appearance==='dawn');$('#appVersion').textContent=`v${s.version||'0.2.1'}`;const interval=Number(s.config?.refreshSeconds)||12;if(interval!==scheduledRefresh){scheduledRefresh=interval;clearInterval(refreshTimer);refreshTimer=setInterval(()=>refresh(true),interval*1000);}
-    $('#connection').classList.remove('offline'); $('#connection span').textContent = 'Mac connesso';
+    state = s;renderQuickActions(s);document.body.classList.toggle('dawn',s.config?.appearance==='dawn');$('#appVersion').textContent=`v${s.version||'0.2.2'}`;const interval=Math.min(60,Math.max(5,Number(s.config?.refreshSeconds)||12));if(interval!==scheduledRefresh){scheduledRefresh=interval;clearInterval(refreshTimer);refreshTimer=setInterval(()=>{if(!document.hidden&&!document.activeElement?.matches('input,select,textarea')&&!document.querySelector('dialog[open]'))refresh(true);},interval*1000);}
     $('#deviceName').textContent = 'Mac collegato'; $('#activeApp').textContent = s.activeApp || 'Pronto'; $('#uptime').textContent = elapsed(s.uptime || 0);
     $('#volumeValue').textContent = s.volume; $('#volumeSlider').value = s.volume; $('#volumeSlider').style.setProperty('--progress', `${s.volume}%`);
     $('#muteBtn').classList.toggle('is-muted', !!s.muted); $('#muteBtn').setAttribute('aria-pressed',String(!!s.muted));
     fillSelect($('#outputSelect'),s.audio.outputs,s.audio.output,'Nessuna uscita trovata'); fillSelect($('#inputSelect'),s.audio.inputs,s.audio.input,'Nessun ingresso trovato');
-    const track = s.track || {}; $('#trackTitle').textContent = track.title || 'Nessun brano'; $('#trackArtist').textContent = track.artist || 'Apri Musica o Spotify sul Mac'; $('#mediaApp').textContent = track.app || 'Controllo media';
+    const track = s.track || {}; $('.now-card').classList.toggle('is-playing',track.state==='playing'); $('#trackTitle').textContent = track.title || 'Nessun brano'; $('#trackArtist').textContent = track.artist || 'Apri Musica o Spotify sul Mac'; $('#mediaApp').textContent = track.app || 'Controllo media';
     $('#playIcon').innerHTML = track.state === 'playing' ? '<path d="M7 5h4v14H7zM14 5h4v14h-4z"/>' : '<path d="m8 5 12 7-12 7V5Z"/>';
-    $('#wifiState').textContent = s.wifi.available ? (s.wifi.on ? 'ATTIVO' : 'SPENTO') : 'N/D'; $('#wifiState').className = `state-tag ${s.wifi.on ? 'on' : 'off'}`; $('#wifiToggle').classList.toggle('on',!!s.wifi.on); $('#wifiToggle').disabled = !s.wifi.available;
-    $('#bluetoothState').textContent = s.bluetooth.available ? (s.bluetooth.on ? 'ATTIVO' : 'SPENTO') : 'EXTRA'; $('#bluetoothState').className = `state-tag ${s.bluetooth.on ? 'on' : 'off'}`; $('#bluetoothToggle').classList.toggle('on',!!s.bluetooth.on); $('#bluetoothToggle').disabled = !s.bluetooth.available;
-    $('#shortcutCount').textContent = `${s.shortcuts.length} disponibili`; $('#shortcutState').textContent = s.shortcuts.length ? `${s.shortcuts.length} PRONTE` : 'NESSUNA';
+    $('#wifiState').textContent = s.wifi.available ? (s.wifi.on ? 'ATTIVO' : 'SPENTO') : 'N/D'; $('#wifiState').className = `state-tag ${s.wifi.on ? 'on' : 'off'}`; $('#wifiToggle').classList.toggle('on',!!s.wifi.on); $('#wifiToggle').setAttribute('aria-pressed',String(!!s.wifi.on)); $('#wifiToggle').disabled = !s.wifi.available;
+    $('#bluetoothState').textContent = s.bluetooth.available ? (s.bluetooth.on ? 'ATTIVO' : 'SPENTO') : 'EXTRA'; $('#bluetoothState').className = `state-tag ${s.bluetooth.on ? 'on' : 'off'}`; $('#bluetoothToggle').classList.toggle('on',!!s.bluetooth.on); $('#bluetoothToggle').setAttribute('aria-pressed',String(!!s.bluetooth.on)); $('#bluetoothToggle').disabled = !s.bluetooth.available;
+    const shortcutCount=$('#shortcutCount');if(shortcutCount)shortcutCount.textContent=`${s.shortcuts.length} disponibili`;$('#shortcutState').textContent=s.shortcuts.length?`${s.shortcuts.length} PRONTE`:'NESSUNA';
   }
-  async function refresh(silent = false) { try { render(await api('/api/state')); } catch (error) { $('#connection').classList.add('offline'); const expired=error.message==='Sessione non autorizzata'; $('#connection span').textContent=expired?'Aggiorna link': 'Mac non raggiungibile'; if(!silent)showToast(expired?'Link scaduto: copia di nuovo il link dal menu del Mac': 'Il server non risponde: controlla Wi‑Fi e app Mac'); } }
-  async function act(body, success = 'Fatto') { try { const result = await api('/api/action', body); if (result.ok === false) throw new Error(result.error || 'Comando non riuscito'); showToast(success); setTimeout(() => refresh(true), 500); } catch (error) { showToast(error.message); } }
+  async function refresh(silent = false) { if(refreshTask)return refreshTask;$('#refreshBtn').setAttribute('aria-busy','true');$('#refreshBtn').classList.add('loading');refreshTask=(async()=>{try{const next=await api('/api/state');try{render(next);setConnection(true);}catch(renderError){console.error('Errore durante l’aggiornamento dell’interfaccia',renderError);showToast('Errore nell’interfaccia: aggiorna la pagina');}}catch(error){state=null;setConnection(false,error);if(!silent)showToast(error.status===401?'Link non valido: copialo di nuovo dal menu del Mac':error.message);}finally{refreshTask=null;$('#refreshBtn').setAttribute('aria-busy','false');$('#refreshBtn').classList.remove('loading');}})();return refreshTask; }
+  async function act(body, success = 'Fatto') { try { const result = await api('/api/action', body); if (result.ok === false) throw new Error(result.error || 'Comando non riuscito'); showToast(success); setTimeout(() => refresh(true), 500); } catch (error) { if(error.status===401||!error.status){state=null;setConnection(false,error);} showToast(error.message); } }
   $('#refreshBtn').addEventListener('click', () => refresh());
-  $('#volumeSlider').addEventListener('input', event => { const value = Number(event.target.value); $('#volumeValue').textContent = value; event.target.style.setProperty('--progress', `${value}%`); pendingVolume = value; clearTimeout(volumeTimer); volumeTimer = setTimeout(() => act({type:'volume',value:pendingVolume},`Volume ${pendingVolume}%`),110); });
+  document.querySelector('[data-refresh]').addEventListener('click',()=>refresh());
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true);});
+  $('#volumeSlider').addEventListener('input', event => { const value = Number(event.target.value); $('#volumeValue').textContent = value; event.target.style.setProperty('--progress', `${value}%`); pendingVolume = value; clearTimeout(volumeTimer); volumeTimer = setTimeout(() => act({type:'volume',value:pendingVolume},`Volume ${pendingVolume}%`),180); });
+  $('#volumeSlider').addEventListener('change',()=>{clearTimeout(volumeTimer);act({type:'volume',value:Number($('#volumeSlider').value)},`Volume ${$('#volumeSlider').value}%`);});
   $('#muteBtn').addEventListener('click', () => act({type:'mute',value:!(state && state.muted)},state && state.muted ? 'Audio attivato' : 'Audio disattivato'));
   $('#outputSelect').addEventListener('change',e => act({type:'audio',deviceType:'output',name:e.target.value},`Uscita: ${e.target.value}`));
   $('#inputSelect').addEventListener('change',e => act({type:'audio',deviceType:'input',name:e.target.value},`Ingresso: ${e.target.value}`));
@@ -65,5 +100,6 @@
   $('#confirmPower').addEventListener('click',async()=>{confirmDialog.close();if(confirmAction)await act({type:'power',action:confirmAction},confirmAction==='shutdown'?'Spegnimento richiesto':'Comando inviato');});
   const onboarding = $('#onboarding'); if (!localStorage.getItem('mcc-onboarded') && /iPhone|iPad|iPod/i.test(navigator.userAgent) && !window.navigator.standalone) onboarding.hidden=false;
   $('#dismissOnboarding').addEventListener('click',()=>{localStorage.setItem('mcc-onboarded','1');onboarding.hidden=true;});
+  setRemoteEnabled(false);
   refresh();
 })();

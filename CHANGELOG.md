@@ -2,6 +2,14 @@
 
 Le modifiche visibili agli utenti sono registrate qui. Il progetto usa Semantic Versioning.
 
+## 0.2.2 — 2026-12-26
+
+- Corretto il falso stato offline causato da un riferimento UI mancante; separati errori di rete ed errori di rendering.
+- Reso coerente lo stato della connessione, con polling non sovrapposto, timeout e banner di recupero.
+- Disattivati i comandi quando il Mac è offline e riattivati al ripristino della sessione.
+- Migliorati leggibilità, target touch, focus da tastiera, riduzione trasparenza e animazioni di riproduzione.
+- Aggiornata la pagina di configurazione con controlli touch e annunci accessibili.
+
 ## 0.2.1 — 2026-12-26
 
 - Aggiunto un interruttore Server ON/OFF nella barra menu del Mac.

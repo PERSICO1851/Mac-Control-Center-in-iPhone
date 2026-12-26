@@ -194,6 +194,12 @@ final class MacControlCenterStatusApp: NSObject, NSApplicationDelegate {
 
     @objc private func copyPhoneLink() {
         let address = localAddress()
+        guard address != "127.0.0.1" else {
+            lastStatus = "Wi-Fi non connesso"
+            lastError = "Connetti il Mac alla rete Wi-Fi che userai su iPhone, poi ricopia il link."
+            rebuildMenu()
+            return
+        }
         guard let url = URL(string: "http://\(address):\(port)/?token=\(token)") else { return }
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(url.absoluteString, forType: .string)
