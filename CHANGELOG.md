@@ -2,6 +2,12 @@
 
 Le modifiche visibili agli utenti sono registrate qui. Il progetto usa Semantic Versioning.
 
+## 0.2.1 — 2026-12-26
+
+- Aggiunto un interruttore Server ON/OFF nella barra menu del Mac.
+- Mantenuto il token tra i riavvii e corretto il rilevamento dell’indirizzo Wi-Fi per il collegamento iPhone.
+- Chiariti gli errori di collegamento quando il token è scaduto o il server non risponde.
+
 ## 0.2.0 — 2026-12-26
 
 - Aggiunta applet nella barra dei menu per avviare e fermare il server, aprire hub e impostazioni e copiare il link per iPhone.

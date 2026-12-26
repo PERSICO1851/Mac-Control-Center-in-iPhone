@@ -17,7 +17,15 @@ if (process.platform !== 'darwin') {
 }
 
 const PORT = Number(process.env.PORT || 8787);
-const TOKEN = process.env.MCC_TOKEN || crypto.randomBytes(24).toString('hex');
+function getToken() {
+  if (process.env.MCC_TOKEN) return process.env.MCC_TOKEN;
+  const tokenPath = process.env.MCC_TOKEN_PATH || path.join(os.homedir(),'Library','Application Support','MacControlCenter','remote-token');
+  try { const existing = fs.readFileSync(tokenPath,'utf8').trim(); if (/^[a-f0-9]{64}$/i.test(existing)) return existing; } catch {}
+  const next = crypto.randomBytes(32).toString('hex');
+  try { fs.mkdirSync(path.dirname(tokenPath),{recursive:true,mode:0o700}); fs.writeFileSync(tokenPath,`${next}\n`,{mode:0o600}); fs.chmodSync(tokenPath,0o600); } catch (error) { console.error(`Token locale non salvato: ${error.message}`); }
+  return next;
+}
+const TOKEN = getToken();
 const ROOT = __dirname;
 const MIME = { '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.json':'application/json; charset=utf-8', '.svg':'image/svg+xml', '.webmanifest':'application/manifest+json' };
 const shortcutWhitelist = new Set();
@@ -211,7 +219,7 @@ function bodyJson(req) {
 }
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
-  if (req.method === 'GET' && url.pathname === '/api/hello') return json(res,200,{ ok:true, name:'Mac Control Center' });
+  if (req.method === 'GET' && url.pathname === '/api/hello') return json(res,200,{ ok:true, name:'Mac Control Center', addresses:networkInfo() });
   if (req.method === 'GET' && url.pathname === '/api/local-session') {
     if (!isLoopback(req)) return json(res,403,{ error:'Sessione locale non consentita' });
     return json(res,200,{ token:TOKEN });

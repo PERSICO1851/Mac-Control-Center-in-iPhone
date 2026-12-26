@@ -33,11 +33,11 @@ La regolazione volume, musica, Shortcut e app funziona anche senza questi due st
 
 Per avviare solo dal Terminale, fai doppio clic su `start.command` oppure esegui `npm start`; in quel caso il server resta nella finestra Terminale.
 
-Il token compare all’avvio e autorizza i comandi al Mac. Quando la pagina viene aperta dal Mac stesso, ottiene una sessione locale limitata a loopback. Trattalo come una password: non pubblicarlo e non inviare il link a persone non fidate. Il server ascolta sulla rete locale e non crea un servizio cloud. Evita reti Wi-Fi pubbliche o non fidate.
+Il token viene creato una volta e conservato in un file con permessi privati, così il link iPhone resta valido dopo i riavvii. Il token autorizza i comandi al Mac. Quando la pagina viene aperta dal Mac stesso, ottiene una sessione locale limitata a loopback. Trattalo come una password: non pubblicarlo e non inviare il link a persone non fidate. Il server ascolta sulla rete locale e non crea un servizio cloud. Evita reti Wi-Fi pubbliche o non fidate.
 
 ## Versioni
 
-Le release seguono Semantic Versioning. La versione corrente è **0.2.0**; ogni aggiornamento registra le modifiche in [CHANGELOG.md](CHANGELOG.md).
+Le release seguono Semantic Versioning. La versione corrente è **0.2.1**; ogni aggiornamento registra le modifiche in [CHANGELOG.md](CHANGELOG.md).
 
 ## Funzioni
 

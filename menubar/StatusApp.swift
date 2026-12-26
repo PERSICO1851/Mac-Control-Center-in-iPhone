@@ -54,8 +54,10 @@ final class MacControlCenterStatusApp: NSObject, NSApplicationDelegate {
         menu.addItem(makeItem("Controlla dipendenze", #selector(openSetup), enabled: isRunning))
         menu.addItem(makeItem("Copia link per iPhone", #selector(copyPhoneLink), enabled: isRunning))
         menu.addItem(.separator())
-        menu.addItem(makeItem(isRunning ? "Riavvia server" : (isStarting ? "Installazione Node.js…" : "Avvia server"), #selector(toggleServer), enabled: !isStarting))
-        if isRunning { menu.addItem(makeItem("Ferma server", #selector(stopServer))) }
+        let powerItem = makeItem(isRunning ? "Server: ON · clicca per spegnere" : (isStarting ? "Server: avvio…" : "Server: OFF · clicca per avviare"), #selector(toggleServer), enabled: !isStarting)
+        powerItem.state = isRunning ? .on : .off
+        menu.addItem(powerItem)
+        if isRunning { menu.addItem(makeItem("Riavvia server", #selector(restartServer))) }
         menu.addItem(.separator())
         menu.addItem(makeItem("Esci", #selector(quitApp), key: "q"))
         statusItem.menu = menu
@@ -81,7 +83,7 @@ final class MacControlCenterStatusApp: NSObject, NSApplicationDelegate {
             rebuildMenu()
             return
         }
-        token = UUID().uuidString.replacingOccurrences(of: "-", with: "") + UUID().uuidString.replacingOccurrences(of: "-", with: "")
+        token = loadOrCreateToken()
         let child = Process()
         child.executableURL = URL(fileURLWithPath: node)
         child.arguments = [serverFile.path]
@@ -145,11 +147,26 @@ final class MacControlCenterStatusApp: NSObject, NSApplicationDelegate {
         catch { lastStatus = "Installazione non riuscita"; lastError = error.localizedDescription; rebuildMenu() }
     }
 
-    @objc private func toggleServer() {
-        if isRunning {
-            stopServer()
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in self?.startServer() }
-        } else { startServer() }
+    @objc private func toggleServer() { if isRunning { stopServer() } else { startServer() } }
+
+    @objc private func restartServer() {
+        stopServer()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in self?.startServer() }
+    }
+
+    private func loadOrCreateToken() -> String {
+        let support = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Application Support/MacControlCenter", isDirectory: true)
+        let file = support.appendingPathComponent("remote-token")
+        try? FileManager.default.createDirectory(at: support, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        if let existing = try? String(contentsOf: file, encoding: .utf8) {
+            let value = existing.trimmingCharacters(in: .whitespacesAndNewlines)
+            if value.range(of: "^[a-fA-F0-9]{64}$", options: .regularExpression) != nil { return value }
+        }
+        let value = UUID().uuidString.replacingOccurrences(of: "-", with: "") + UUID().uuidString.replacingOccurrences(of: "-", with: "")
+        try? (value + "\n").write(to: file, atomically: true, encoding: .utf8)
+        try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
+        return value
     }
 
     @objc private func stopServer() {
@@ -190,22 +207,33 @@ final class MacControlCenterStatusApp: NSObject, NSApplicationDelegate {
     }
 
     private func localAddress() -> String {
+        let hardware = runText("/usr/sbin/networksetup", ["-listallhardwareports"])
+        let wifiBlock = hardware.components(separatedBy: "\n\n").first { $0.range(of: "Hardware Port: (Wi-Fi|AirPort)", options: .regularExpression) != nil } ?? ""
+        if let range = wifiBlock.range(of: "Device: [A-Za-z0-9]+", options: .regularExpression) {
+            let iface = String(wifiBlock[range].dropFirst("Device: ".count))
+            let address = runText("/usr/sbin/ipconfig", ["getifaddr", iface]).trimmingCharacters(in: .whitespacesAndNewlines)
+            if !address.isEmpty { return address }
+        }
         for iface in ["en0", "en1", "en2"] {
-            let task = Process()
-            task.executableURL = URL(fileURLWithPath: "/usr/sbin/ipconfig")
-            task.arguments = ["getifaddr", iface]
-            let pipe = Pipe()
-            task.standardOutput = pipe
-            task.standardError = FileHandle.nullDevice
-            do {
-                try task.run()
-                let data = pipe.fileHandleForReading.readDataToEndOfFile()
-                task.waitUntilExit()
-                let value = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-                if task.terminationStatus == 0 && !value.isEmpty { return value }
-            } catch { continue }
+            let address = runText("/usr/sbin/ipconfig", ["getifaddr", iface]).trimmingCharacters(in: .whitespacesAndNewlines)
+            if !address.isEmpty { return address }
         }
         return "127.0.0.1"
+    }
+
+    private func runText(_ path: String, _ arguments: [String]) -> String {
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: path)
+        task.arguments = arguments
+        let pipe = Pipe()
+        task.standardOutput = pipe
+        task.standardError = FileHandle.nullDevice
+        do {
+            try task.run()
+            let data = pipe.fileHandleForReading.readDataToEndOfFile()
+            task.waitUntilExit()
+            return task.terminationStatus == 0 ? (String(data: data, encoding: .utf8) ?? "") : ""
+        } catch { return "" }
     }
 
     @objc private func quitApp() {
