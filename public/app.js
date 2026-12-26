@@ -1,7 +1,12 @@
 (() => {
   const $ = (selector) => document.querySelector(selector);
   const tokenParam = new URLSearchParams(location.search).get('token');
-  if (tokenParam) { localStorage.setItem('mcc-token', tokenParam); history.replaceState({}, '', location.pathname); }
+  if (tokenParam) {
+    localStorage.setItem('mcc-token', tokenParam);
+    const manifest=document.querySelector('link[rel="manifest"]');
+    if(manifest)manifest.href=`/manifest.webmanifest?token=${encodeURIComponent(tokenParam)}`;
+    history.replaceState({}, '', location.pathname);
+  }
   let token = localStorage.getItem('mcc-token') || '';
   let language=localStorage.getItem('mcc-language')==='en'?'en':'it';
   const strings={
@@ -72,7 +77,7 @@
     const grid=$('#quickGrid');const defaults=[{kind:'app',name:'Safari',label:'Safari'},{kind:'app',name:'Spotify',label:'Spotify'},{kind:'app',name:'Music',label:'Musica'},{kind:'app',name:'System Settings',label:'Impostazioni'}];const actions=(s.config?.quickActions?.length?s.config.quickActions:defaults).slice(0,8);const signature=JSON.stringify({actions,language});if(signature===quickActionSignature)return;quickActionSignature=signature;grid.replaceChildren();actions.forEach(item=>{const b=document.createElement('button');b.className='quick-card glass';b.dataset.action=item.kind;b.dataset.name=item.name;const symbol=document.createElement('span');const iconKey=item.kind==='shortcut'?'shortcut':({Safari:'safari',Spotify:'spotify',Music:'music','System Settings':'settings'}[item.name]||'app');symbol.className=`quick-symbol ${iconKey}`;symbol.textContent=({shortcut:'⌘',safari:'◉',spotify:'♫',music:'♪',settings:'⚙',app:(item.label||item.name).slice(0,1).toUpperCase()})[iconKey];const copy=document.createElement('span');const title=document.createElement('b');title.textContent=item.label||item.name;const meta=document.createElement('small');meta.textContent=item.kind==='shortcut'?t('shortcut'):t('app');title.textContent=language==='en'?({Musica:'Music',Impostazioni:'Settings'}[item.label]||item.label):item.label||item.name;copy.append(title,meta);const arrow=document.createElement('i');arrow.textContent='↗';b.append(symbol,copy,arrow);grid.append(b);});
   }
   function render(s) {
-    state = s;renderQuickActions(s);document.body.classList.toggle('dawn',s.config?.appearance==='dawn');$('#appVersion').textContent=`v${s.version||'3.2.0'}`;const interval=Math.min(60,Math.max(5,Number(s.config?.refreshSeconds)||12));if(interval!==scheduledRefresh){scheduledRefresh=interval;clearInterval(refreshTimer);refreshTimer=setInterval(()=>{if(!document.hidden&&!document.activeElement?.matches('input,select,textarea')&&!document.querySelector('dialog[open]'))refresh(true);},interval*1000);}
+    state = s;renderQuickActions(s);document.body.classList.toggle('dawn',s.config?.appearance==='dawn');$('#appVersion').textContent=`v${s.version||'3.2.1'}`;const interval=Math.min(60,Math.max(5,Number(s.config?.refreshSeconds)||12));if(interval!==scheduledRefresh){scheduledRefresh=interval;clearInterval(refreshTimer);refreshTimer=setInterval(()=>{if(!document.hidden&&!document.activeElement?.matches('input,select,textarea')&&!document.querySelector('dialog[open]'))refresh(true);},interval*1000);}
     $('#deviceName').textContent = String(s.deviceName || (language==='it'?'Mac collegato':'Connected Mac')).replace(/\.local$/i,'').replace(/[-_]+/g,' '); $('#activeApp').textContent = s.activeApp || t('ready'); $('#uptime').textContent = elapsed(s.uptime || 0);
     $('#volumeValue').textContent = s.volume; $('#volumeSlider').value = s.volume; $('#volumeSlider').style.setProperty('--progress', `${s.volume}%`);
     $('#muteBtn').classList.toggle('is-muted', !!s.muted); $('#muteBtn').setAttribute('aria-pressed',String(!!s.muted));

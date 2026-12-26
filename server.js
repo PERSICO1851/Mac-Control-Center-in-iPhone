@@ -281,6 +281,15 @@ function bodyJson(req) {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   if (req.method === 'GET' && url.pathname === '/api/hello') return json(res,200,{ ok:true, name:'Mac Control Center', addresses:networkInfo() });
+  if (req.method === 'GET' && url.pathname === '/manifest.webmanifest') {
+    let manifest;
+    try { manifest=JSON.parse(fs.readFileSync(path.join(ROOT,'public','manifest.webmanifest'),'utf8')); }
+    catch { return json(res,500,{error:'Manifest non disponibile'}); }
+    const launchToken=url.searchParams.get('token') || '';
+    if (/^[a-f0-9]{64}$/i.test(launchToken)) manifest.start_url=`/?token=${encodeURIComponent(launchToken)}`;
+    res.writeHead(200,{'Content-Type':'application/manifest+json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+    return res.end(JSON.stringify(manifest));
+  }
   if (req.method === 'GET' && url.pathname === '/api/local-session') {
     if (!isLoopback(req)) return json(res,403,{ error:'Sessione locale non consentita' });
     return json(res,200,{ token:TOKEN });
@@ -295,11 +304,24 @@ const server = http.createServer(async (req, res) => {
   }
   if (req.method === 'GET' && url.pathname === '/') {
     res.writeHead(200, { 'Content-Type':'text/html; charset=utf-8', 'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff' });
-    return fs.createReadStream(path.join(ROOT,'public','index.html')).pipe(res);
+    const launchToken=url.searchParams.get('token') || '';
+    return fs.readFile(path.join(ROOT,'public','index.html'),'utf8',(error,html) => {
+      if (error) return json(res,500,{error:'Pagina non disponibile'});
+      const manifestHref=/^[a-f0-9]{64}$/i.test(launchToken)
+        ? `/manifest.webmanifest?token=${encodeURIComponent(launchToken)}`
+        : '/manifest.webmanifest';
+      res.end(html.replace('<link rel="manifest" href="/manifest.webmanifest">',`<link rel="manifest" href="${manifestHref}">`));
+    });
   }
   if (url.pathname.startsWith('/api/')) {
     if (!auth(req)) return json(res,401,{ error:'Sessione non autorizzata' });
     if (req.method === 'GET' && url.pathname === '/api/state') return json(res,200,await systemState());
+    if (req.method === 'POST' && url.pathname === '/api/server/stop') {
+      if (!isLoopback(req)) return json(res,403,{ok:false,error:'Arresto consentito solo dal Mac'});
+      json(res,200,{ok:true});
+      setTimeout(()=>server.close(()=>process.exit(0)),250).unref();
+      return;
+    }
     if (req.method === 'GET' && url.pathname === '/api/screenshot') { try{return json(res,200,{ok:true,dataUrl:await screenshotData()});}catch(error){return json(res,403,{ok:false,error:(error.message||'Screenshot non disponibile').slice(0,240)});} }
     if (req.method === 'GET' && url.pathname === '/api/dependencies') return json(res,200,await dependencyState());
     if (req.method === 'POST' && url.pathname === '/api/system-permissions') { const result=await command('/usr/bin/osascript',['-e','tell application \"System Events\" to get name of current user'],10000); return json(res,result.ok?200:403,{ok:result.ok,error:result.error||null}); }

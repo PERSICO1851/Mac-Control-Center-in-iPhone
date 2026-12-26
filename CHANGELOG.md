@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.2.1 — 2026-12-26
+
+- Corretto lo stato Server ON/OFF nella barra menu: ora verifica la raggiungibilità effettiva del server locale e recupera il token dalla sessione loopback.
+- Conservato il token nel `start_url` del manifest PWA, così l’aggiunta alla schermata Home di iPhone apre la sessione corretta.
+- Aggiunto lo spegnimento autenticato del server esistente, anche quando non è stato avviato dall’applet corrente.
+
 ## 3.2.0 — 2026-12-26
 
 - Replaced text-matching language changes with stable translation keys. Italian/English now switches in place and updates the complete dashboard, including the hero, volume labels, accessibility names, dialogs, and dynamic states.

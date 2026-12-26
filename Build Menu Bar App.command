@@ -8,11 +8,12 @@ RES="$CONTENTS/Resources"
 SRC="$ROOT/menubar/StatusApp.swift"
 ICONSET="$ROOT/.build/MacControlCenter.iconset"
 
-if /usr/bin/pgrep -x MacControlCenter >/dev/null 2>&1; then
-  /usr/bin/pkill -x MacControlCenter >/dev/null 2>&1 || true
-  /usr/bin/pkill -f "/MacControlCenter.app/Contents/Resources/Server/server.js" >/dev/null 2>&1 || true
-  /bin/sleep 1
-fi
+APP_PIDS=$(/bin/ps -axo pid=,command= | /usr/bin/awk -v target="$APP/Contents/MacOS/MacControlCenter" '$2 == target {print $1}')
+SERVER_PIDS=$(/bin/ps -axo pid=,command= | /usr/bin/awk -v marker="$APP/Contents/Resources/Server/server.js" '$2 ~ /node$/ && index($0, marker) {print $1}')
+for pid in $APP_PIDS $SERVER_PIDS; do
+  /bin/kill -TERM "$pid" >/dev/null 2>&1 || true
+done
+if [[ -n "$APP_PIDS$SERVER_PIDS" ]]; then /bin/sleep 1; fi
 if ! command -v swiftc >/dev/null 2>&1; then
   osascript -e 'display alert "Xcode Command Line Tools non trovati" message "Apri Terminale ed esegui xcode-select --install, poi riprova."'
   exit 1

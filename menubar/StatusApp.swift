@@ -8,6 +8,9 @@ final class MacControlCenterStatusApp: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
     private var serverProcess: Process?
     private var bootstrapProcess: Process?
+    private var statusProbeTimer: Timer?
+    private var statusProbeInFlight = false
+    private var serverReachable = false
     private var token = ""
     private let port = 8787
     private var lastStatus = "Server fermo"
@@ -35,9 +38,13 @@ final class MacControlCenterStatusApp: NSObject, NSApplicationDelegate {
         }
         rebuildMenu()
         startServer()
+        statusProbeTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+            self?.probeServer()
+        }
+        probeServer()
     }
 
-    private var isRunning: Bool { serverProcess?.isRunning == true }
+    private var isRunning: Bool { serverProcess?.isRunning == true || serverReachable }
     private var isStarting: Bool { bootstrapProcess?.isRunning == true }
 
     private func rebuildMenu() {
@@ -64,6 +71,45 @@ final class MacControlCenterStatusApp: NSObject, NSApplicationDelegate {
         menu.addItem(.separator())
         menu.addItem(makeItem("Esci", #selector(quitApp), key: "q"))
         statusItem.menu = menu
+    }
+
+    private func probeServer() {
+        guard !statusProbeInFlight else { return }
+        statusProbeInFlight = true
+        guard let url = URL(string: "http://127.0.0.1:\(port)/api/local-session") else { statusProbeInFlight = false; return }
+        URLSession.shared.dataTask(with: url) { [weak self] data, response, _ in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.statusProbeInFlight = false
+                let reachable = (response as? HTTPURLResponse)?.statusCode == 200 && data != nil
+                if reachable, let data,
+                   let payload = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                   let serverToken = payload["token"] as? String,
+                   serverToken.range(of: "^[a-f0-9]{64}$", options: .regularExpression) != nil,
+                   serverToken != self.token {
+                    self.token = serverToken
+                    self.persistToken(serverToken)
+                }
+                guard reachable != self.serverReachable else { return }
+                self.serverReachable = reachable
+                if reachable {
+                    self.lastStatus = self.serverProcess?.isRunning == true ? "Server attivo · porta \(self.port)" : "Server attivo · già in esecuzione"
+                    self.lastError = nil
+                } else if self.serverProcess?.isRunning != true {
+                    self.lastStatus = "Server fermo"
+                }
+                self.rebuildMenu()
+            }
+        }.resume()
+    }
+
+    private func persistToken(_ value: String) {
+        let support = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Application Support/MacControlCenter", isDirectory: true)
+        let file = support.appendingPathComponent("remote-token")
+        try? FileManager.default.createDirectory(at: support, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        try? (value + "\n").write(to: file, atomically: true, encoding: .utf8)
+        try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
     }
 
     private func makeItem(_ title: String, _ action: Selector, enabled: Bool = true, key: String = "") -> NSMenuItem {
@@ -173,8 +219,31 @@ final class MacControlCenterStatusApp: NSObject, NSApplicationDelegate {
     }
 
     @objc private func stopServer() {
-        guard let child = serverProcess, child.isRunning else { serverProcess = nil; lastStatus = "Server fermo"; rebuildMenu(); return }
+        guard let child = serverProcess, child.isRunning else {
+            serverProcess = nil
+            guard serverReachable, let url = URL(string: "http://127.0.0.1:\(port)/api/server/stop") else {
+                serverReachable = false
+                lastStatus = "Server fermo"
+                rebuildMenu()
+                return
+            }
+            var request = URLRequest(url: url)
+            request.httpMethod = "POST"
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            URLSession.shared.dataTask(with: request) { [weak self] _, response, _ in
+                DispatchQueue.main.async {
+                    guard let self else { return }
+                    self.serverReachable = (response as? HTTPURLResponse)?.statusCode != 200
+                    self.lastStatus = self.serverReachable ? "Arresto non riuscito" : "Server fermo"
+                    self.rebuildMenu()
+                }
+            }.resume()
+            lastStatus = "Arresto server…"
+            rebuildMenu()
+            return
+        }
         serverProcess = nil
+        serverReachable = false
         child.terminate()
         lastStatus = "Server fermo"
         rebuildMenu()
