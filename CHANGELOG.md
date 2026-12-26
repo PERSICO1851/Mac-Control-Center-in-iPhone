@@ -2,6 +2,17 @@
 
 Le modifiche visibili agli utenti sono registrate qui. Il progetto usa Semantic Versioning.
 
+## 3.0.0 — 2026-12-26
+
+- Riorganizzato il pannello: Wi-Fi e Bluetooth ora condividono una sezione con stati più leggibili, pulsanti touch da 44 px e dettagli sui dispositivi Bluetooth connessi.
+- Corretto il rilevamento Bluetooth: parser per `1/0`, `on/off` e booleani, fallback tra installazioni Homebrew e stato **N/D** quando la lettura non è affidabile.
+- Aggiunto il nome del Mac collegato, per riconoscerlo subito dal telefono.
+- Aggiunto il collegamento iPhone tramite QR direttamente dalla barra dei menu.
+- Rifinita la modalità compatta e fullscreen, con uscita sincronizzata quando si chiude lo schermo intero.
+- Ridotto il blur ai pannelli di controllo, migliorati leggibilità, target touch, safe area e comportamento al tocco.
+- Aggiornata la guida con installazione, collegamento QR, privacy, Bluetooth e architettura dell’app.
+- Conservati API e preferenze esistenti: l’aggiornamento non richiede una nuova configurazione.
+
 ## 0.2.3 — 2026-12-26
 
 - Corretto il layout mobile sui viewport da 393 px: audio in colonna singola, griglia sistema a due colonne, selettori leggibili e pulsante Automazioni senza sovrapposizioni.

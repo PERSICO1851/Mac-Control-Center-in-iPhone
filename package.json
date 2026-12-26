@@ -1,6 +1,6 @@
 {
   "name": "mac-control-center",
-  "version": "0.2.3",
+  "version": "3.0.0",
   "private": true,
   "description": "A local-network iPhone control hub for macOS",
   "scripts": { "start": "node server.js" },

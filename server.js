@@ -124,6 +124,42 @@ function startDependencyInstall() {
 }
 
 function parseVolume(out) { const n = Number(out.trim()); return Number.isFinite(n) ? n : 50; }
+function parseBluetoothPower(result) {
+  if (!result?.ok) return null;
+  const output = String(result.output || '').trim().toLowerCase();
+  if (/^(?:1|on|true)$/.test(output)) return true;
+  if (/^(?:0|off|false)$/.test(output)) return false;
+  try {
+    const data = JSON.parse(output);
+    const value = data?.power ?? data?.powered ?? data?.state;
+    if (value === true || value === 1 || /^(?:1|on|true)$/i.test(String(value))) return true;
+    if (value === false || value === 0 || /^(?:0|off|false)$/i.test(String(value))) return false;
+  } catch {}
+  return null;
+}
+function parseBluetoothDevices(result) {
+  if (!result?.ok || !result.output.trim()) return [];
+  try {
+    const data = JSON.parse(result.output);
+    const rows = Array.isArray(data) ? data : (Array.isArray(data?.devices) ? data.devices : []);
+    return rows.map(device => typeof device === 'string' ? device : (device.name || device.address || device.addressString || '')).filter(Boolean).slice(0,12);
+  } catch {
+    return result.output.split('\n').map(line => line.trim()).filter(Boolean).slice(0,12);
+  }
+}
+async function bluetoothState() {
+  const failures = [];
+  for (const binary of ['/opt/homebrew/bin/blueutil','/usr/local/bin/blueutil']) {
+    const result = await command(binary, ['--power'], 2500);
+    const on = parseBluetoothPower(result);
+    if (on !== null) {
+      const connected = await command(binary, ['--format','json','--connected'], 3500);
+      return { available:true, on, hint:null, connected:parseBluetoothDevices(connected) };
+    }
+    if (!result.ok && result.error) failures.push(result.error);
+  }
+  return { available:false, on:null, hint:failures[0]?.slice(0,160) || 'blueutil non ha restituito uno stato valido', connected:[] };
+}
 async function systemState() {
   const trackScript = `if application "Music" is running then
  tell application "Music" to return "Music|" & (get name of current track) & "|" & (get artist of current track) & "|" & (get player state as text)
@@ -131,13 +167,12 @@ else if application "Spotify" is running then
  tell application "Spotify" to return "Spotify|" & (get name of current track) & "|" & (get artist of current track) & "|" & (get player state as text)
 end if`;
   const wifiHardwarePromise = command('/usr/sbin/networksetup', ['-listallhardwareports'], 2500);
-  const [volume, muted, trackResult, outputs, inputs, currentOutput, currentInput, wifiHardware, blueA, blueB, shortcuts] = await Promise.all([
+  const [volume, muted, trackResult, outputs, inputs, currentOutput, currentInput, wifiHardware, bluetooth, shortcuts] = await Promise.all([
     command('/usr/bin/osascript', ['-e','output volume of (get volume settings)'], 2500),
     command('/usr/bin/osascript', ['-e','output muted of (get volume settings)'], 2500),
     command('/usr/bin/osascript', ['-e',trackScript], 2500),
     audioDevices('output'), audioDevices('input'), currentAudio('output'), currentAudio('input'), wifiHardwarePromise,
-    command('/opt/homebrew/bin/blueutil', ['--power'], 2500),
-    command('/usr/local/bin/blueutil', ['--power'], 2500),
+    bluetoothState(),
     listShortcuts()
   ]);
   const trackParts = trackResult.ok ? trackResult.output.split('|') : [];
@@ -146,7 +181,6 @@ end if`;
   const wifiBlock = blocks.find(b => /Hardware Port: (Wi-Fi|AirPort)/i.test(b)) || '';
   const wifiDevice = (wifiBlock.match(/Device: (\S+)/) || [])[1];
   const wifiPower = wifiDevice ? await command('/usr/sbin/networksetup', ['-getairportpower',wifiDevice], 2500) : { ok:false, output:'' };
-  const btResult = blueA.ok ? blueA : blueB;
   return {
     volume:volume.ok ? parseVolume(volume.output) : 50,
     muted:muted.ok ? muted.output.toLowerCase() === 'true' : false,
@@ -154,9 +188,10 @@ end if`;
     track,
     audio:{ outputs:outputs.devices, inputs:inputs.devices, output:currentOutput, input:currentInput, available:outputs.available && inputs.available, hint:outputs.hint || inputs.hint || null },
     wifi:{ available:!!wifiDevice, on:/on/i.test(wifiPower.output || ''), interface:wifiDevice || null },
-    bluetooth:{ available:btResult.ok, on:btResult.ok ? btResult.output.trim() === '1' : null, hint:'Installa blueutil con: brew install blueutil' },
+    bluetooth:{ ...bluetooth, hint:bluetooth.available ? null : `${bluetooth.hint}. Installa o aggiorna: brew install blueutil` },
     shortcuts,
     config:loadConfig(appList(), shortcuts),
+    deviceName:os.hostname(),
     version:pkg.version,
     uptime:Math.floor((Date.now() - startedAt) / 1000)
   };

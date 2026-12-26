@@ -1,4 +1,6 @@
 import AppKit
+import CoreImage
+import CoreImage.CIFilterBuiltins
 import Foundation
 
 @main
@@ -53,6 +55,7 @@ final class MacControlCenterStatusApp: NSObject, NSApplicationDelegate {
         menu.addItem(makeItem("Personalizza comandi e aspetto", #selector(openSettings), enabled: isRunning))
         menu.addItem(makeItem("Controlla dipendenze", #selector(openSetup), enabled: isRunning))
         menu.addItem(makeItem("Copia link per iPhone", #selector(copyPhoneLink), enabled: isRunning))
+        menu.addItem(makeItem("Mostra QR per iPhone", #selector(showPhoneQR), enabled: isRunning))
         menu.addItem(.separator())
         let powerItem = makeItem(isRunning ? "Server: ON · clicca per spegnere" : (isStarting ? "Server: avvio…" : "Server: OFF · clicca per avviare"), #selector(toggleServer), enabled: !isStarting)
         powerItem.state = isRunning ? .on : .off
@@ -210,6 +213,39 @@ final class MacControlCenterStatusApp: NSObject, NSApplicationDelegate {
             self.lastStatus = "Attivo sulla rete locale · porta \(self.port)"
             self.rebuildMenu()
         }
+    }
+
+    @objc private func showPhoneQR() {
+        let address = localAddress()
+        guard address != "127.0.0.1" else {
+            lastStatus = "Wi-Fi non connesso"
+            lastError = "Connetti il Mac alla rete, poi riprova a mostrare il QR."
+            rebuildMenu()
+            return
+        }
+        var components = URLComponents()
+        components.scheme = "http"
+        components.host = address
+        components.port = port
+        components.queryItems = [URLQueryItem(name: "token", value: token)]
+        guard let link = components.url else { return }
+        let generator = CIFilter.qrCodeGenerator()
+        generator.message = Data(link.absoluteString.utf8)
+        generator.correctionLevel = "H"
+        guard let output = generator.outputImage else { return }
+        let scaledOutput = output.transformed(by: CGAffineTransform(scaleX: 9, y: 9))
+        guard let cgImage = CIContext().createCGImage(scaledOutput, from: scaledOutput.extent) else { return }
+        let imageView = NSImageView(frame: NSRect(x: 0, y: 0, width: 252, height: 252))
+        imageView.image = NSImage(cgImage: cgImage, size: imageView.frame.size)
+        imageView.imageScaling = .scaleProportionallyUpOrDown
+        imageView.imageAlignment = .alignCenter
+        let alert = NSAlert()
+        alert.messageText = "Collega il tuo iPhone"
+        alert.informativeText = "Sulla stessa rete Wi-Fi, apri Fotocamera e inquadra il codice. Il link contiene la chiave privata del tuo Mac."
+        alert.accessoryView = imageView
+        alert.addButton(withTitle: "Copia link")
+        alert.addButton(withTitle: "Chiudi")
+        if alert.runModal() == .alertFirstButtonReturn { copyPhoneLink() }
     }
 
     private func localAddress() -> String {

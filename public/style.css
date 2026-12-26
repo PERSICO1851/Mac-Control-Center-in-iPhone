@@ -153,3 +153,87 @@ body.dawn .banner-retry{background:#a7425612;border-color:#a7425644;color:#61293
   .brand{gap:8px}
 }
 @media(max-width:360px){.connection span{display:none}.connection{min-width:8px;justify-content:center}}
+
+/* MCC 3.0 · una postazione audio, con connessione e automazioni in secondo piano */
+:root{--accent:#b9a0ff;--line:rgba(255,255,255,.1);--ease:cubic-bezier(.2,.8,.2,1)}
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+body{background:radial-gradient(ellipse at 74% -18%,#28233b 0,transparent 37%),#111216}
+.aurora{display:none}
+.shell{max-width:1080px;padding-top:22px}
+.topbar{height:58px}
+.brand-copy strong{font-size:14px}
+.brand-copy small,.eyebrow{letter-spacing:1.15px}
+.icon-button{width:44px;height:44px}
+.icon-button:active,.mute-button:active,.media-controls button:active,.toggle:active,.outline-button:active,.power-actions button:active,.quick-card:active{transform:scale(.97)}
+.hero{padding:42px 8px 38px;gap:28px}
+.hero h1{font-size:clamp(42px,6vw,62px);letter-spacing:-2.7px}
+.hero p{max-width:42ch;font-size:15px;line-height:1.5}
+.device-card{width:290px;min-height:145px;border-radius:22px}
+.glass{background:rgba(27,28,34,.91);box-shadow:inset 0 1px rgba(255,255,255,.05),0 12px 28px rgba(0,0,0,.12);backdrop-filter:none;-webkit-backdrop-filter:none}
+.device-card,.now-card{background:linear-gradient(145deg,rgba(49,47,63,.78),rgba(25,26,32,.88));backdrop-filter:blur(18px) saturate(135%);-webkit-backdrop-filter:blur(18px) saturate(135%)}
+.section-heading{margin-bottom:16px}
+.section-heading h2{font-size:22px;letter-spacing:-.7px}
+.section-heading .eyebrow{font-size:9px}
+.audio-grid{gap:16px}
+.volume-card,.now-card{min-height:320px;padding:22px;border-radius:20px}
+.volume-value{margin-top:24px}
+.volume-value strong{font-size:48px}
+.select-wrap{min-height:46px}
+.select-wrap select{font-size:13px}
+.system-grid{grid-template-columns:1.15fr .85fr;gap:14px}
+.connectivity-card{height:auto;min-height:132px;display:grid;align-content:center;gap:14px;padding:16px 18px}
+.connectivity-row{min-width:0;display:grid;grid-template-columns:34px minmax(0,1fr) auto 44px;align-items:center;gap:10px}
+.connectivity-copy{min-width:0}
+.connectivity-copy h3{font-size:12px}
+.connectivity-copy p{max-width:100%;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px}
+.connectivity-row .state-tag{font-size:9px}
+.connectivity-row .toggle{position:relative;right:auto;bottom:auto;width:44px;height:44px;padding:0;display:grid;place-items:center;border:0;background:transparent}
+.connectivity-row .toggle::before{content:"";position:absolute;width:34px;height:19px;border:1px solid #ffffff25;border-radius:12px;background:#ffffff13}
+.connectivity-row .toggle span{position:relative;z-index:1;width:13px;height:13px;transform:translateX(-7px)}
+.connectivity-row .toggle.on span{transform:translateX(8px)}
+.state-tag.unknown{color:#e6bf78}
+.card-title h3,.system-card h3{font-size:14px}
+.card-title span:not(.mini-icon),.system-card p,.quick-card small,.device-meta{font-size:12px;line-height:1.35}
+.quick-card b{font-size:13px}
+.eyebrow,.section-heading .eyebrow{font-size:10px;letter-spacing:.2px;text-transform:none}
+.hero-copy,.volume-card,.now-card{animation:none}
+.shortcuts-card{min-height:132px}
+.shortcut-detail{max-width:26ch}
+.power-bar{min-height:80px}
+.quick-card{min-height:76px}
+@media(hover:hover) and (pointer:fine){
+  .icon-button:hover{background:#ffffff16;color:white}
+  .quick-card:hover{transform:translateY(-2px);border-color:#ffffff20;background:#292a32}
+  .media-controls button:hover{color:white;transform:scale(1.08)}
+  .power-actions button:hover,.secondary-button:hover{background:#ffffff12;color:white}
+}
+@media(max-width:760px){
+  .shell{padding-inline:22px}
+  .hero{padding:32px 2px 28px}
+  .hero p{font-size:14px}
+  .volume-card,.now-card{padding:18px}
+  .system-grid{grid-template-columns:1fr;gap:10px}
+  .connectivity-card{grid-column:1/-1}
+  .shortcuts-card{grid-column:1/-1}
+  .connectivity-row{grid-template-columns:34px minmax(0,1fr) auto 44px}
+}
+@media(max-width:420px){
+  .shell{padding-inline:16px}
+  .hero{padding-top:27px;padding-bottom:24px}
+  .hero h1{font-size:clamp(35px,10vw,42px);letter-spacing:-1.9px}
+  .hero p{font-size:14px}
+  .device-card{min-height:116px}
+  .volume-card,.now-card{padding:16px 14px}
+  .connectivity-card{padding:14px 12px}
+  .connectivity-row{gap:7px;grid-template-columns:32px minmax(0,1fr) auto 40px}
+  .connectivity-row .toggle{width:40px;height:44px}
+  .connectivity-copy p{font-size:11px}
+  .power-bar{padding:14px}
+}
+@media(pointer:coarse){
+  .icon-button,.mute-button{min-width:44px;min-height:44px}
+  .media-controls button{min-width:44px;min-height:44px}
+  .connectivity-row{min-height:48px}
+  .add-action input,.add-action select,.full-select{min-height:44px;font-size:16px}
+}
+@media(prefers-reduced-transparency:reduce){.device-card,.now-card{backdrop-filter:none;-webkit-backdrop-filter:none;background:#24242b}}

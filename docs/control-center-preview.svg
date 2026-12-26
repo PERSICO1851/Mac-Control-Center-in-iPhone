@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="620" viewBox="0 0 1240 620" role="img" aria-labelledby="title desc">
+  <title id="title">Mac Control Center 3.0</title>
+  <desc id="desc">Anteprima del pannello per volume, musica, connessioni e comandi rapidi Mac.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#1d2027"/><stop offset="1" stop-color="#111216"/></linearGradient>
+    <linearGradient id="glass" x2="0.9" y2="1"><stop stop-color="#353541"/><stop offset="1" stop-color="#202127"/></linearGradient>
+    <linearGradient id="accent"><stop stop-color="#c6a9ff"/><stop offset="1" stop-color="#899bf9"/></linearGradient>
+    <linearGradient id="track" x2="1"><stop stop-color="#bf9cff"/><stop offset="1" stop-color="#8d9cff"/></linearGradient>
+  </defs>
+  <rect width="1240" height="620" rx="34" fill="url(#bg)"/>
+  <circle cx="1100" cy="60" r="200" fill="#8c6ce8" opacity=".08"/>
+  <g font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">
+    <g transform="translate(64 42)">
+      <rect width="46" height="46" rx="15" fill="#2a2835" stroke="#ffffff" stroke-opacity=".12"/>
+      <g fill="none" stroke="#d7caff" stroke-width="2.5" stroke-linecap="round"><path d="M11 14h24M11 23h24M11 32h24"/><circle cx="19" cy="14" r="3" fill="#17161d"/><circle cx="28" cy="23" r="3" fill="#17161d"/><circle cx="17" cy="32" r="3" fill="#17161d"/></g>
+      <text x="60" y="21" fill="#f4f3f8" font-size="15" font-weight="700">MAC CONTROL CENTER</text>
+      <text x="60" y="38" fill="#8c8b99" font-size="11" letter-spacing="1.5">CONTROLLO LOCALE · VERSIONE 3</text>
+      <rect x="920" y="5" width="185" height="36" rx="18" fill="#15332d" stroke="#4ed5a2" stroke-opacity=".22"/>
+      <circle cx="940" cy="23" r="4" fill="#68e4b2"/><text x="953" y="27" fill="#a2f1ce" font-size="12" font-weight="600">Mac collegato</text>
+    </g>
+    <text x="64" y="155" fill="#f3f2f7" font-size="45" font-weight="650" letter-spacing="-2">Il Mac, a portata di mano.</text>
+    <text x="66" y="187" fill="#aaa8b5" font-size="16">Audio, musica, automazioni e sistema in un pannello semplice.</text>
+    <g transform="translate(64 224)">
+      <rect width="565" height="302" rx="26" fill="url(#glass)" stroke="#ffffff" stroke-opacity=".1"/>
+      <rect x="24" y="22" width="38" height="38" rx="13" fill="#c4a8ff" fill-opacity=".13"/>
+      <path d="M36 35v12h6l9 7V29l-9 6z" fill="none" stroke="#cfb7ff" stroke-width="2" stroke-linejoin="round"/>
+      <text x="77" y="40" fill="#f3f2f7" font-size="16" font-weight="650">Volume</text>
+      <text x="77" y="58" fill="#9998a5" font-size="12">Uscita audio Mac</text>
+      <rect x="492" y="25" width="48" height="32" rx="11" fill="#292a31" stroke="#ffffff" stroke-opacity=".12"/>
+      <path d="M508 35v12h5l7 5V30l-7 5zm16 1 9 9m0-9-9 9" fill="none" stroke="#bdb9c9" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="26" y="141" fill="#f5f4f8" font-size="62" font-weight="650" letter-spacing="-3">68</text><text x="139" y="140" fill="#a4a2ae" font-size="19">%</text>
+      <rect x="26" y="161" width="513" height="16" rx="8" fill="#ffffff" fill-opacity=".1"/>
+      <rect x="26" y="161" width="349" height="16" rx="8" fill="url(#track)"/>
+      <circle cx="375" cy="169" r="11" fill="#e9e1ff" stroke="#a88bff" stroke-width="5"/>
+      <rect x="24" y="204" width="244" height="52" rx="13" fill="#ffffff" fill-opacity=".045" stroke="#ffffff" stroke-opacity=".08"/>
+      <text x="39" y="235" fill="#888794" font-size="10" font-weight="700" letter-spacing="1.2">USCITA</text><text x="98" y="235" fill="#e4e2eb" font-size="13">Mac mini Speakers</text>
+      <rect x="280" y="204" width="260" height="52" rx="13" fill="#ffffff" fill-opacity=".045" stroke="#ffffff" stroke-opacity=".08"/>
+      <text x="295" y="235" fill="#888794" font-size="10" font-weight="700" letter-spacing="1.1">INGRESSO</text><text x="365" y="235" fill="#e4e2eb" font-size="13">USB Audio Device</text>
+    </g>
+    <g transform="translate(649 224)">
+      <rect width="527" height="302" rx="26" fill="url(#glass)" stroke="#ffffff" stroke-opacity=".1"/>
+      <rect x="23" y="22" width="38" height="38" rx="13" fill="#ff91bd" fill-opacity=".12"/>
+      <path d="M40 48V31l14-3v16m0-16v11" fill="none" stroke="#ff9bc4" stroke-width="2" stroke-linecap="round"/><circle cx="36" cy="49" r="4" fill="#ff9bc4"/><circle cx="51" cy="46" r="4" fill="#ff9bc4"/>
+      <text x="76" y="40" fill="#f3f2f7" font-size="16" font-weight="650">In riproduzione</text><text x="76" y="58" fill="#9998a5" font-size="12">Musica o Spotify</text>
+      <g transform="translate(212 83)"><rect width="104" height="104" rx="28" fill="#4d426d"/><circle cx="52" cy="52" r="30" fill="#c3a9ff" fill-opacity=".17"/><path d="M53 29v40a9 9 0 1 1-5-8V36l28-5v31a9 9 0 1 1-5-8V25z" fill="#ece5ff"/></g>
+      <text x="263" y="214" text-anchor="middle" fill="#f3f2f7" font-size="14" font-weight="650">Controlli sempre a portata</text>
+      <text x="263" y="236" text-anchor="middle" fill="#aaa8b6" font-size="12">Riproduci · Pausa · Traccia avanti e indietro</text>
+      <g transform="translate(133 258)" fill="#b9a2ff"><path d="M0 0h16v16H0zM124 0h16v16h-16zM248 0h16v16h-16z"/></g>
+      <g fill="#d5d3df"><path d="M0 0h2v16H0zm16 7 11 8V1z"/><path d="M124 0h2v16h-2zm16 7 11 8V1z"/><path d="M248 0h2v16h-2zm16 7 11 8V1z"/></g>
+    </g>
+    <text x="64" y="574" fill="#858491" font-size="12">RETE LOCALE</text><text x="167" y="574" fill="#c1bfca" font-size="12">Nessun account, nessun cloud, nessun sideloading su iPhone.</text>
+    <text x="1176" y="574" text-anchor="end" fill="#858491" font-size="12">macOS 13+</text>
+  </g>
+</svg>
