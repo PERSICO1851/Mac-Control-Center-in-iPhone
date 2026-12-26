@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.1.0 — 2026-12-26
+
+- Added a guided System Events permission check during setup and direct links to macOS Automation and Accessibility settings.
+- Kept Bluetooth commands alive long enough for macOS Bluetooth services to respond; avoid turning a slow reply into “Received abort signal.”
+- Reworked the hub with a macOS-inspired material surface, clearer control grouping, a responsive layout, and a refined volume slider.
+- Added an Italian/English language switch and translated the README into English. Fixed the README preview URL.
+
+
 Le modifiche visibili agli utenti sono registrate qui. Il progetto usa Semantic Versioning.
 
 ## 3.0.0 — 2026-12-26

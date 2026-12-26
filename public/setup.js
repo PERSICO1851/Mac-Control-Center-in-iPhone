@@ -13,6 +13,7 @@
     const message=d.install.message||'Il controllo iniziale è terminato.';$('#message').textContent=message;$('#message').classList.toggle('error',['blocked','error'].includes(d.install.status));
     $('#retryButton').hidden=!(missing&&d.homebrew.installed&&!running);if(!running&&d.install.status==='done'&&!missing)$('#headline').textContent='Tutto pronto';
   }
+  $('#permissionCheck').addEventListener('click',async()=>{const out=$('#permissionMessage');out.textContent='macOS sta verificando l’accesso a System Events…';try{await ensureSession();const r=await fetch('/api/system-permissions',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:'{}'});const d=await r.json();out.textContent=d.ok?'Accesso a System Events attivo. Per Blocca, abilita Mac Control Center in Privacy e Sicurezza → Accessibilità.':`${d.error||'Accesso non concesso.'} Apri Automazione e autorizza Mac Control Center.`;out.classList.toggle('error',!d.ok);}catch(e){out.textContent=e.message;out.classList.add('error');}});
   $('#retryButton').addEventListener('click',async()=>{try{await ensureSession();await fetch('/api/dependencies/install',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:'{}'});await load();}catch(e){$('#message').textContent=e.message;}});
   load();timer=setInterval(load,2500);window.addEventListener('pagehide',()=>clearInterval(timer));
 })();

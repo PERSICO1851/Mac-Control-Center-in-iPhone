@@ -148,17 +148,13 @@ function parseBluetoothDevices(result) {
   }
 }
 async function bluetoothState() {
-  const failures = [];
-  for (const binary of ['/opt/homebrew/bin/blueutil','/usr/local/bin/blueutil']) {
-    const result = await command(binary, ['--power'], 2500);
-    const on = parseBluetoothPower(result);
-    if (on !== null) {
-      const connected = await command(binary, ['--format','json','--connected'], 3500);
-      return { available:true, on, hint:null, connected:parseBluetoothDevices(connected) };
-    }
-    if (!result.ok && result.error) failures.push(result.error);
-  }
-  return { available:false, on:null, hint:failures[0]?.slice(0,160) || 'blueutil non ha restituito uno stato valido', connected:[] };
+  const binary=findExecutable(['/opt/homebrew/bin/blueutil','/usr/local/bin/blueutil']);
+  if (!binary) return {available:false,on:null,hint:'blueutil non installato',connected:[]};
+  const result=await command(binary,['--power'],9000);
+  const on=parseBluetoothPower(result);
+  if(on===null)return {available:false,on:null,hint:(result.error||'blueutil non ha restituito uno stato valido').slice(0,160),connected:[]};
+  const connected=await command(binary,['--format','json','--connected'],9000);
+  return {available:true,on,hint:null,connected:parseBluetoothDevices(connected)};
 }
 async function systemState() {
   const trackScript = `if application "Music" is running then
@@ -226,8 +222,8 @@ async function doAction(body) {
   }
   if (type === 'bluetooth') {
     const state = body.value ? '1' : '0';
-    let r = await command('/opt/homebrew/bin/blueutil', ['--power',state]);
-    if (!r.ok) r = await command('/usr/local/bin/blueutil', ['--power',state]);
+    let r = await command('/opt/homebrew/bin/blueutil', ['--power',state],15000);
+    if (!r.ok) r = await command('/usr/local/bin/blueutil', ['--power',state],15000);
     return r;
   }
   if (type === 'app') {
@@ -241,7 +237,7 @@ async function doAction(body) {
   if (type === 'power') {
     if (!['sleep','shutdown','restart','lock'].includes(body.action)) return { ok:false, error:'Azione non valida' };
     const script = { sleep:'tell application "System Events" to sleep', shutdown:'tell application "System Events" to shut down', restart:'tell application "System Events" to restart', lock:'tell application "System Events" to keystroke "q" using {control down, command down}' }[body.action];
-    if (body.action === 'lock') return command('/usr/bin/osascript', ['-e',script]);
+    if (body.action === 'lock') return command('/usr/bin/osascript', ['-e',script], 10000);
     return command('/usr/bin/osascript', ['-e',script], 15000);
   }
   return { ok:false, error:'Comando sconosciuto' };
@@ -275,6 +271,7 @@ const server = http.createServer(async (req, res) => {
     if (!auth(req)) return json(res,401,{ error:'Sessione non autorizzata' });
     if (req.method === 'GET' && url.pathname === '/api/state') return json(res,200,await systemState());
     if (req.method === 'GET' && url.pathname === '/api/dependencies') return json(res,200,await dependencyState());
+    if (req.method === 'POST' && url.pathname === '/api/system-permissions') { const result=await command('/usr/bin/osascript',['-e','tell application \"System Events\" to get name of current user'],10000); return json(res,result.ok?200:403,{ok:result.ok,error:result.error||null}); }
     if (req.method === 'POST' && url.pathname === '/api/dependencies/install') { startDependencyInstall(); return json(res,200,{ ok:true,install:dependencyInstall }); }
     if (req.method === 'GET' && url.pathname === '/api/settings') {
       const shortcuts = await listShortcuts(true); const apps = appList(true);

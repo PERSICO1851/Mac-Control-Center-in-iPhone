@@ -21,7 +21,7 @@
         <span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 9h20M6 16h20M6 23h20"/><circle cx="13" cy="9" r="3.2"/><circle cx="21" cy="16" r="3.2"/><circle cx="11" cy="23" r="3.2"/></svg></span>
         <span class="brand-copy"><strong>Control Center</strong><small>MAC REMOTE</small></span>
       </a>
-      <div class="top-actions"><span class="connection" id="connection" role="status" aria-live="polite"><i></i><span>Connessione</span></span><button class="icon-button" id="refreshBtn" aria-label="Aggiorna stato" title="Aggiorna stato"><svg viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9a7 7 0 0 1 11.6-2L20 12M4 12l2.9 5a7 7 0 0 0 11.6-2"/></svg></button><button class="icon-button mode-button" id="layoutModeBtn" aria-label="Attiva modalità compatta a schermo intero" aria-pressed="false" title="Modalità compatta a schermo intero"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m13-5v3a2 2 0 0 1-2 2h-3"/></svg></button></div>
+      <div class="top-actions"><span class="connection" id="connection" role="status" aria-live="polite"><i></i><span>Connessione</span></span><button class="language-button" id="languageBtn" type="button" aria-label="Change language">IT</button><button class="icon-button" id="refreshBtn" aria-label="Aggiorna stato" title="Aggiorna stato"><svg viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9a7 7 0 0 1 11.6-2L20 12M4 12l2.9 5a7 7 0 0 0 11.6-2"/></svg></button><button class="icon-button mode-button" id="layoutModeBtn" aria-label="Attiva modalità compatta a schermo intero" aria-pressed="false" title="Modalità compatta a schermo intero"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m13-5v3a2 2 0 0 1-2 2h-3"/></svg></button></div>
     </header>
     <aside class="connection-banner" id="connectionBanner" hidden role="alert"><span class="banner-mark" aria-hidden="true">!</span><div><strong id="connectionTitle">Connessione interrotta</strong><small id="connectionHelp">Controlla che il server sia attivo sul Mac.</small></div><button type="button" class="banner-retry" data-refresh>Riprova</button></aside>
 
@@ -68,7 +68,7 @@
     <section class="section-heading section-gap"><div><div class="eyebrow">SESSIONE MAC</div><h2>Fine giornata?</h2></div></section>
     <section class="glass power-bar"><div class="power-copy"><span class="power-glyph">◌</span><div><strong>Controlli alimentazione</strong><small>Sospendi, blocca o spegni il Mac</small></div></div><div class="power-actions"><button data-power="lock">Blocca</button><button data-power="sleep">Stop</button><button data-power="restart">Riavvia</button><button class="danger-button" data-power="shutdown">Spegni <span>⏻</span></button></div></section>
 
-    <footer><span>MAC CONTROL CENTER <span id="appVersion">v3.0.0</span></span><span>Connessione locale, privata. <span class="footer-dot"></span></span></footer>
+    <footer><span>MAC CONTROL CENTER <span id="appVersion">v3.1.0</span></span><span>Connessione locale, privata. <span class="footer-dot"></span></span></footer>
   </main>
 
   <div class="toast" id="toast" role="status"></div>

@@ -237,3 +237,38 @@ body{background:radial-gradient(ellipse at 74% -18%,#28233b 0,transparent 37%),#
   .add-action input,.add-action select,.full-select{min-height:44px;font-size:16px}
 }
 @media(prefers-reduced-transparency:reduce){.device-card,.now-card{backdrop-filter:none;-webkit-backdrop-filter:none;background:#24242b}}
+
+/* Native-feeling range control: a quiet track with a precise thumb. */
+.language-button{min-width:42px;height:40px;padding:0 10px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.07);color:var(--text);font:650 11px -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:.04em;cursor:pointer;touch-action:manipulation}
+.language-button:active{transform:scale(.96)}
+.range{appearance:none;-webkit-appearance:none;width:100%;height:28px;min-height:44px;background:transparent;cursor:pointer;touch-action:pan-y}
+.range::-webkit-slider-runnable-track{height:5px;border-radius:99px;background:linear-gradient(to right,#a99aff 0%,#a99aff var(--progress),rgba(255,255,255,.18) var(--progress),rgba(255,255,255,.18) 100%)}
+.range::-moz-range-track{height:5px;border-radius:99px;background:rgba(255,255,255,.18)}
+.range::-moz-range-progress{height:5px;border-radius:99px;background:#a99aff}
+.range::-webkit-slider-thumb{-webkit-appearance:none;width:21px;height:21px;margin-top:-8px;border:4px solid #fff;border-radius:50%;background:#a99aff;box-shadow:0 1px 5px #0008,0 0 0 4px #a99aff25;transition:box-shadow .16s ease,transform .16s ease}
+.range::-moz-range-thumb{width:14px;height:14px;border:4px solid #fff;border-radius:50%;background:#a99aff;box-shadow:0 1px 5px #0008,0 0 0 4px #a99aff25}
+.range:active::-webkit-slider-thumb{transform:scale(1.12);box-shadow:0 1px 5px #0008,0 0 0 7px #a99aff28}
+.range:focus-visible{outline:0}.range:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px #17171e,0 0 0 6px #cfc4ff}
+@media(max-width:420px){.top-actions{gap:7px}.language-button{min-width:40px;height:40px}.range{min-height:48px}}
+
+/* macOS-inspired control surface: quiet chrome, system type, clear grouping. */
+:root{--accent:#0a84ff;--violet:#a88bff;--line:rgba(255,255,255,.105);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;background:radial-gradient(ellipse at 50% -20%,#252631 0,transparent 46%),#111216}
+.shell{max-width:1120px;padding-top:18px}
+.topbar{position:sticky;top:10px;z-index:10;height:58px;padding:0 12px;border:1px solid rgba(255,255,255,.12);border-radius:18px;background:rgba(30,31,37,.78);box-shadow:0 12px 35px #0005;backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%)}
+.hero{padding:42px 10px 34px}.hero h1{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",sans-serif;letter-spacing:-.055em;font-weight:650}.hero h1 em{background:none;color:#b8a7ff;font-weight:550}
+.glass{border:1px solid rgba(255,255,255,.095);border-radius:20px;background:linear-gradient(155deg,rgba(43,44,51,.94),rgba(28,29,34,.97));box-shadow:inset 0 1px rgba(255,255,255,.045),0 10px 26px rgba(0,0,0,.14)}
+.device-card,.now-card{background:linear-gradient(155deg,rgba(49,48,59,.96),rgba(29,30,36,.98))}
+.section-heading h2,.card-title h3,.system-card h3,.power-copy strong{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;letter-spacing:-.025em}
+.section-heading h2{font-size:23px;font-weight:650}.eyebrow{letter-spacing:.08em;text-transform:uppercase}
+.volume-card{display:flex;flex-direction:column;gap:12px}.volume-value{display:flex;align-items:baseline;gap:5px;margin-top:8px}.volume-value strong{font-size:56px;line-height:1;font-weight:650;letter-spacing:-.065em;font-variant-numeric:tabular-nums}.range-labels{margin-top:-7px;color:#92919e}
+.select-wrap{border-radius:12px;background:rgba(255,255,255,.045);border-color:rgba(255,255,255,.09)}
+.now-card{display:flex;flex-direction:column}.track-art{border-radius:24px;background:linear-gradient(145deg,#4b4268,#272735);box-shadow:inset 0 1px rgba(255,255,255,.12),0 14px 32px #0003}.track-art .art-orbit{opacity:.42}
+.media-controls{gap:26px}.media-controls button{border-radius:50%}.media-controls .play-button{background:#a99aff;color:#17151e;box-shadow:0 5px 16px #a99aff35}
+.quick-card{border-radius:16px;background:linear-gradient(155deg,rgba(42,43,49,.92),rgba(29,30,35,.96))}.quick-card:active{transform:scale(.975)}
+.system-grid{grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr)}.connectivity-card{border-radius:18px}.connectivity-row+.connectivity-row{padding-top:10px;border-top:1px solid rgba(255,255,255,.065)}
+.power-bar{border-radius:18px}.power-actions button{min-height:40px;border-radius:10px}.power-actions button:active,.toggle:active,.icon-button:active,.mute-button:active{transform:scale(.96)}
+button,select,input{font-family:inherit}.icon-button,.mute-button{border-radius:13px}
+@media(max-width:760px){.topbar{top:max(5px,env(safe-area-inset-top));padding-inline:9px}.shell{padding-top:10px}.hero{padding-top:28px}.system-grid{grid-template-columns:minmax(0,1fr)}.connectivity-card,.shortcuts-card{grid-column:1/-1}}
+@media(max-width:420px){.hero h1{letter-spacing:-.045em}.volume-value strong{font-size:50px}.section-heading h2{font-size:21px}.volume-card{gap:9px}}
+@media(prefers-reduced-transparency:reduce){.topbar{backdrop-filter:none;-webkit-backdrop-filter:none;background:#24252bf5}}

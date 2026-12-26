@@ -46,6 +46,7 @@ cat > "$CONTENTS/Info.plist" <<'PLIST'
 <key>CFBundleVersion</key><string>__APP_VERSION__</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
 <key>NSPrincipalClass</key><string>NSApplication</string>
+<key>NSAppleEventsUsageDescription</key><string>Mac Control Center uses System Events to lock, sleep, restart, and shut down this Mac when you request it.</string>
 <key>LSUIElement</key><true/>
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
