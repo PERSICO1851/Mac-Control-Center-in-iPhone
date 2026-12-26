@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101114">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Mac Hub">
+  <meta name="description" content="Controlla il tuo Mac dal tuo iPhone sulla rete locale.">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/style.css">
+  <title>Mac Control Center</title>
+</head>
+<body>
+  <div class="aurora aurora-one"></div><div class="aurora aurora-two"></div>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="#home" aria-label="Mac Control Center">
+        <span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11.5 9.2c1.2 0 2.2.6 3.1.6.8 0 1.8-.7 3.3-.6 2.2.1 3.7 1.3 4.4 2.9-3.8 2-3.1 7.4.8 8.8-.7 2-1.8 4.1-3.5 4.2-1.2.1-1.8-.7-3.2-.7-1.4 0-2 .7-3.2.7-1.6 0-3.1-2-4.1-4.4-1.5-3.5-1.6-8.2.7-10.3.8-.8 1.9-1.2 3.1-1.2Zm5.6-2.2c.7-1 1.9-1.8 3.1-1.9.1 1.3-.4 2.5-1.1 3.3-.8.9-2 1.5-3.1 1.4-.1-1 .4-2 1.1-2.8Z"/></svg></span>
+        <span class="brand-copy"><strong>Control Center</strong><small>MAC REMOTE</small></span>
+      </a>
+      <div class="top-actions"><span class="connection" id="connection"><i></i><span>Connessione</span></span><button class="icon-button" id="refreshBtn" aria-label="Aggiorna stato" title="Aggiorna stato"><svg viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9a7 7 0 0 1 11.6-2L20 12M4 12l2.9 5a7 7 0 0 0 11.6-2"/></svg></button></div>
+    </header>
+
+    <section class="hero" id="home">
+      <div class="hero-copy"><div class="eyebrow"><span class="pulse"></span> IL TUO MAC, A PORTATA DI TAP</div><h1>La tua scrivania.<br><em>Sotto controllo.</em></h1><p>Un hub personale per audio, musica, app e automazioni.</p></div>
+      <div class="device-card glass"><div class="device-top"><span class="mac-icon"><svg viewBox="0 0 28 28"><rect x="5" y="4" width="18" height="14" rx="2.5"/><path d="M3 21h22l-2 2H5l-2-2Z"/></svg></span><span class="live-pill"><b></b> ONLINE</span></div><div class="device-name" id="deviceName">Il tuo Mac</div><div class="device-meta"><span id="activeApp">In attesa dello stato</span><span class="dot-sep">·</span><span id="uptime">--</span></div><div class="device-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+    </section>
+
+    <section class="section-heading"><div><div class="eyebrow">CONTROLLO RAPIDO</div><h2>Audio & musica</h2></div><span class="section-icon">✳</span></section>
+    <section class="audio-grid">
+      <article class="glass volume-card">
+        <div class="card-head"><div class="card-title"><span class="mini-icon violet"><svg viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6l-5 4H4Z"/><path d="M16 9a5 5 0 0 1 0 6M18.5 6.5a8.5 8.5 0 0 1 0 11"/></svg></span><div><h3>Volume</h3><span>Uscita audio Mac</span></div></div><button class="mute-button" id="muteBtn" aria-label="Attiva o disattiva audio"><svg viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6l-5 4H4Z"/><path d="m17 9 5 6m0-6-5 6"/></svg></button></div>
+        <div class="volume-value"><strong id="volumeValue">--</strong><span>%</span></div>
+        <input id="volumeSlider" class="range" type="range" min="0" max="100" value="45" aria-label="Volume" style="--progress:45%">
+        <div class="range-labels"><span>QUIET</span><span>LOUD</span></div>
+        <div class="select-wrap"><span class="select-label">OUTPUT</span><select id="outputSelect" aria-label="Dispositivo di uscita"><option>Rilevamento dispositivi…</option></select><span class="chevron">⌄</span></div>
+        <div class="select-wrap"><span class="select-label">INPUT</span><select id="inputSelect" aria-label="Dispositivo di ingresso"><option>Rilevamento dispositivi…</option></select><span class="chevron">⌄</span></div>
+      </article>
+      <article class="glass now-card">
+        <div class="card-head"><div class="card-title"><span class="mini-icon pink"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span><div><h3>In riproduzione</h3><span id="mediaApp">Controllo media</span></div></div><span class="equalizer"><i></i><i></i><i></i><i></i></span></div>
+        <div class="track-art"><div class="art-glow"></div><svg viewBox="0 0 64 64"><path d="M40 11v31.5a9.5 9.5 0 1 1-4-7.8V17l21-4v24.5a9.5 9.5 0 1 1-4-7.8V8l-13 3Z"/></svg><span class="art-orbit orbit-a"></span><span class="art-orbit orbit-b"></span></div>
+        <div class="track-info"><strong id="trackTitle">Nessun brano</strong><span id="trackArtist">Apri Musica o Spotify sul Mac</span></div>
+        <div class="media-controls"><button id="previousBtn" aria-label="Precedente"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 6 8 12l11 6V6Z"/></svg></button><button class="play-button" id="playBtn" aria-label="Play o pausa"><svg id="playIcon" viewBox="0 0 24 24"><path d="m8 5 12 7-12 7V5Z"/></svg></button><button id="nextBtn" aria-label="Successiva"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 6l11 6-11 6V6Z"/></svg></button></div>
+      </article>
+    </section>
+
+    <section class="section-heading section-gap"><div><div class="eyebrow">I TUOI PREFERITI</div><h2>Comandi rapidi</h2></div><button class="text-action" id="customizeBtn">PERSONALIZZA <span>↗</span></button></section>
+    <section class="quick-grid" id="quickGrid">
+      <button class="quick-card glass" data-action="open" data-app="Safari"><span class="quick-symbol safari">◉</span><span><b>Safari</b><small>Apri app</small></span><i>↗</i></button>
+      <button class="quick-card glass" data-action="open" data-app="Spotify"><span class="quick-symbol spotify">♫</span><span><b>Spotify</b><small>Apri app</small></span><i>↗</i></button>
+      <button class="quick-card glass" data-action="shortcut"><span class="quick-symbol shortcut">⌘</span><span><b>Shortcuts</b><small id="shortcutCount">Automazioni</small></span><i>↗</i></button>
+      <button class="quick-card glass" data-action="open" data-app="System Settings"><span class="quick-symbol settings">⚙</span><span><b>Impostazioni</b><small>Apri app</small></span><i>↗</i></button>
+    </section>
+
+    <section class="section-heading section-gap"><div><div class="eyebrow">CONNESSIONI E SISTEMA</div><h2>Il tuo Mac, in un tap</h2></div></section>
+    <section class="system-grid">
+      <article class="glass system-card"><div class="system-card-top"><span class="mini-icon cyan"><svg viewBox="0 0 24 24"><path d="M5 9a10 10 0 0 1 14 0M8 12a6 6 0 0 1 8 0m-5 3a2 2 0 0 1 2 0m-1 4h.01"/></svg></span><span class="state-tag" id="wifiState">--</span></div><div><h3>Wi‑Fi</h3><p>Connessione wireless</p></div><button class="toggle" id="wifiToggle" aria-label="Attiva o disattiva Wi-Fi"><span></span></button></article>
+      <article class="glass system-card"><div class="system-card-top"><span class="mini-icon blue"><svg viewBox="0 0 24 24"><path d="m7 7 10 10-5 4V3l5 4L7 17"/></svg></span><span class="state-tag" id="bluetoothState">--</span></div><div><h3>Bluetooth</h3><p>Dispositivi vicini</p></div><button class="toggle" id="bluetoothToggle" aria-label="Attiva o disattiva Bluetooth"><span></span></button></article>
+      <article class="glass system-card shortcuts-card"><div class="system-card-top"><span class="mini-icon amber"><svg viewBox="0 0 24 24"><path d="M12 3 4 13h7l-1 8 10-12h-7l1-6Z"/></svg></span><span class="state-tag" id="shortcutState">READY</span></div><div><h3>Automazioni</h3><p>Le tue Shortcut di macOS</p></div><button class="outline-button" id="chooseShortcut">SCEGLI <span>↗</span></button></article>
+    </section>
+
+    <section class="section-heading section-gap"><div><div class="eyebrow">SESSIONE MAC</div><h2>Fine giornata?</h2></div></section>
+    <section class="glass power-bar"><div class="power-copy"><span class="power-glyph">◌</span><div><strong>Controlli alimentazione</strong><small>Sospendi, blocca o spegni il Mac</small></div></div><div class="power-actions"><button data-power="lock">Blocca</button><button data-power="sleep">Stop</button><button data-power="restart">Riavvia</button><button class="danger-button" data-power="shutdown">Spegni <span>⏻</span></button></div></section>
+
+    <footer><span>MAC CONTROL CENTER</span><span>Connessione locale, privata. <span class="footer-dot"></span></span></footer>
+  </main>
+
+  <div class="toast" id="toast" role="status"></div>
+  <dialog id="shortcutDialog" class="glass dialog"><div class="dialog-head"><div><div class="eyebrow">AUTOMAZIONI MAC</div><h2>Scegli una Shortcut</h2></div><button class="icon-button close-dialog" aria-label="Chiudi">×</button></div><p>Tocca una riga per avviare la Shortcut. Usa ☆ per aggiungerla ai comandi rapidi.</p><div id="shortcutList" class="shortcut-list"></div></dialog>
+  <dialog id="confirmDialog" class="glass dialog confirm-dialog"><div class="dialog-head"><div><div class="eyebrow">CONFERMA COMANDO</div><h2 id="confirmTitle">Spegnere il Mac?</h2></div><button class="icon-button close-confirm" aria-label="Chiudi">×</button></div><p id="confirmCopy">Le app aperte potrebbero chiudersi.</p><div class="confirm-actions"><button class="secondary-button close-confirm">Annulla</button><button class="danger-button" id="confirmPower">Continua <span>→</span></button></div></dialog>
+  <div class="onboarding" id="onboarding" hidden><div class="onboarding-card glass"><span class="onboard-icon">✳</span><div class="eyebrow">BENVENUTO NEL CONTROL CENTER</div><h2>Il tuo Mac è a un tap di distanza.</h2><p>Aggiungi questo hub alla schermata Home di iPhone per aprirlo come un’app.</p><ol><li>Tocca <b>Condividi</b> in Safari.</li><li>Scegli <b>Aggiungi a schermata Home</b>.</li><li>Conferma con <b>Aggiungi</b>.</li></ol><button id="dismissOnboarding" class="primary-button">Perfetto, ci sono <span>→</span></button></div></div>
+  <script src="/app.js"></script>
+</body>
+</html>
