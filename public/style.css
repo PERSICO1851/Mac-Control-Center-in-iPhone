@@ -272,3 +272,19 @@ button,select,input{font-family:inherit}.icon-button,.mute-button{border-radius:
 @media(max-width:760px){.topbar{top:max(5px,env(safe-area-inset-top));padding-inline:9px}.shell{padding-top:10px}.hero{padding-top:28px}.system-grid{grid-template-columns:minmax(0,1fr)}.connectivity-card,.shortcuts-card{grid-column:1/-1}}
 @media(max-width:420px){.hero h1{letter-spacing:-.045em}.volume-value strong{font-size:50px}.section-heading h2{font-size:21px}.volume-card{gap:9px}}
 @media(prefers-reduced-transparency:reduce){.topbar{backdrop-filter:none;-webkit-backdrop-filter:none;background:#24252bf5}}
+
+
+/* Liquid Glass: a distinct, floating control layer with legible content beneath. */
+.topbar{background:rgba(38,39,47,.62);border-color:rgba(255,255,255,.19);box-shadow:inset 0 1px rgba(255,255,255,.16),0 16px 38px rgba(0,0,0,.24);backdrop-filter:blur(30px) saturate(190%);-webkit-backdrop-filter:blur(30px) saturate(190%)}
+.glass{position:relative;isolation:isolate;background:linear-gradient(145deg,rgba(49,50,59,.72),rgba(30,31,38,.78));border-color:rgba(255,255,255,.13);box-shadow:inset 0 1px rgba(255,255,255,.12),0 14px 32px rgba(0,0,0,.19);backdrop-filter:blur(22px) saturate(155%);-webkit-backdrop-filter:blur(22px) saturate(155%)}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,.055),transparent 38%);z-index:-1}
+.device-card,.now-card{background:linear-gradient(145deg,rgba(62,59,76,.76),rgba(33,34,42,.83));backdrop-filter:blur(26px) saturate(165%);-webkit-backdrop-filter:blur(26px) saturate(165%)}
+.select-wrap,.toggle::before,.language-button,.mute-button{backdrop-filter:blur(18px) saturate(170%);-webkit-backdrop-filter:blur(18px) saturate(170%)}
+.dialog{background:rgba(37,38,46,.78);border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1px rgba(255,255,255,.14),0 24px 70px #0008;backdrop-filter:blur(36px) saturate(180%);-webkit-backdrop-filter:blur(36px) saturate(180%)}
+.brightness-control{margin-top:5px;padding:12px 13px 8px;border:1px solid rgba(255,255,255,.10);border-radius:14px;background:rgba(255,255,255,.045)}
+.brightness-head{display:flex;align-items:center;gap:10px}.brightness-head>span:nth-child(2){display:grid;gap:2px;min-width:0}.brightness-head b{font-size:12px;font-weight:650}.brightness-head small{font-size:10px;color:#a6a4b0}.brightness-head strong{margin-left:auto;font-size:12px;font-variant-numeric:tabular-nums;color:#dedbe7}.sun-mark{width:32px;height:32px;display:grid;place-items:center;border-radius:10px;background:rgba(255,204,107,.13);color:#ffd27c;font-size:23px}.brightness-control .range{min-height:42px}.brightness-control .range:disabled{opacity:.42}
+.screenshot-button svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}.screen-dialog{width:min(920px,calc(100vw - 28px))}.screen-dialog #screenPreview{display:block;width:100%;max-height:62vh;object-fit:contain;border:1px solid rgba(255,255,255,.14);border-radius:14px;background:#090a0d}.screen-dialog #screenPreview[hidden]{display:none}.screen-dialog .confirm-actions{justify-content:space-between;align-items:center;gap:10px}.screen-dialog .primary-button{width:auto;min-width:165px}.screen-dialog p{min-height:1.3em}
+@media(max-width:420px){.top-actions .connection span{display:none}.top-actions .connection{width:8px;justify-content:center}.topbar{padding-inline:7px}.top-actions{gap:4px}.top-actions .icon-button,.top-actions .language-button{width:38px;min-width:38px;height:40px;padding:0}.brightness-control{padding-inline:10px}.screen-dialog .confirm-actions{justify-content:stretch}.screen-dialog .confirm-actions>*{flex:1;min-width:0}}
+@media(prefers-reduced-transparency:reduce){.glass,.dialog,.topbar{backdrop-filter:none;-webkit-backdrop-filter:none;background:#24252bf5}}
+
+@media(max-width:360px){.topbar .brand-copy{display:none}}

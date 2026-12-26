@@ -96,11 +96,13 @@ async function dependencyState() {
   const brew = findExecutable(['/opt/homebrew/bin/brew','/usr/local/bin/brew']);
   const audio = findExecutable(['/opt/homebrew/bin/SwitchAudioSource','/usr/local/bin/SwitchAudioSource']);
   const bluetooth = findExecutable(['/opt/homebrew/bin/blueutil','/usr/local/bin/blueutil']);
+  const brightness = findExecutable(['/opt/homebrew/bin/brightness','/usr/local/bin/brightness']);
   return {
     node:{ installed:true, version:process.version, required:'18+' },
     homebrew:{ installed:!!brew, path:brew },
     audio:{ installed:!!audio, path:audio, package:'switchaudio-osx', description:'Selezione dispositivo audio' },
     bluetooth:{ installed:!!bluetooth, path:bluetooth, package:'blueutil', description:'Controllo Bluetooth' },
+    brightness:{ installed:!!brightness, path:brightness, package:'brightness', description:'Luminosità display' },
     install:dependencyInstall
   };
 }
@@ -111,6 +113,7 @@ function startDependencyInstall() {
   const packages = [];
   if (!findExecutable(['/opt/homebrew/bin/SwitchAudioSource','/usr/local/bin/SwitchAudioSource'])) packages.push('switchaudio-osx');
   if (!findExecutable(['/opt/homebrew/bin/blueutil','/usr/local/bin/blueutil'])) packages.push('blueutil');
+  if (!findExecutable(['/opt/homebrew/bin/brightness','/usr/local/bin/brightness'])) packages.push('brightness');
   if (!packages.length) { dependencyInstall = { status:'done', message:'Tutte le dipendenze opzionali sono pronte.', updatedAt:Date.now() }; return; }
   dependencyInstall = { status:'running', message:`Homebrew installa ${packages.join(' e ')}…`, updatedAt:Date.now() };
   const child = spawn(brew,['install',...packages],{ stdio:['ignore','ignore','pipe'] });
@@ -156,6 +159,25 @@ async function bluetoothState() {
   const connected=await command(binary,['--format','json','--connected'],9000);
   return {available:true,on,hint:null,connected:parseBluetoothDevices(connected)};
 }
+function parseDisplayBrightness(output) {
+  const lines=String(output||'').split(/\r?\n/);
+  const main=lines.find(line=>/display\s+\d+:.*\bmain\b/i.test(line));
+  const index=main?.match(/display\s+(\d+):/i)?.[1];
+  const candidates=index?[index,...lines.map(line=>line.match(/display\s+(\d+):/i)?.[1]).filter(Boolean)]:lines.map(line=>line.match(/display\s+(\d+):/i)?.[1]).filter(Boolean);
+  for(const id of [...new Set(candidates)]) { const line=lines.find(row=>new RegExp(`display\\s+${id}:\\s*brightness\\s+([0-9.]+)`,'i').test(row)); const match=line?.match(/brightness\s+([0-9.]+)/i); if(match){const value=Number(match[1]);if(Number.isFinite(value)&&value>=0&&value<=1)return value;} }
+  return null;
+}
+async function screenshotData() {
+  const directory=fs.mkdtempSync(path.join(os.tmpdir(),'mcc-screen-'));
+  fs.chmodSync(directory,0o700);
+  const file=path.join(directory,'capture.png');
+  try {
+    const result=await command('/usr/sbin/screencapture',['-x','-t','png',file],20000);
+    if(!result.ok)throw new Error(result.error||'Registrazione schermo non consentita');
+    const stat=fs.statSync(file);if(stat.size>20*1024*1024)throw new Error('Screenshot superiore a 20 MB');
+    return `data:image/png;base64,${fs.readFileSync(file).toString('base64')}`;
+  } finally { try{fs.rmSync(directory,{recursive:true,force:true});}catch{} }
+}
 async function systemState() {
   const trackScript = `if application "Music" is running then
  tell application "Music" to return "Music|" & (get name of current track) & "|" & (get artist of current track) & "|" & (get player state as text)
@@ -163,13 +185,15 @@ else if application "Spotify" is running then
  tell application "Spotify" to return "Spotify|" & (get name of current track) & "|" & (get artist of current track) & "|" & (get player state as text)
 end if`;
   const wifiHardwarePromise = command('/usr/sbin/networksetup', ['-listallhardwareports'], 2500);
-  const [volume, muted, trackResult, outputs, inputs, currentOutput, currentInput, wifiHardware, bluetooth, shortcuts] = await Promise.all([
+  const brightnessPath=findExecutable(['/opt/homebrew/bin/brightness','/usr/local/bin/brightness']);
+  const brightnessPromise=brightnessPath?command(brightnessPath,['-l'],4000):Promise.resolve({ok:false,output:''});
+  const [volume, muted, trackResult, outputs, inputs, currentOutput, currentInput, wifiHardware, bluetooth, shortcuts, brightnessResult] = await Promise.all([
     command('/usr/bin/osascript', ['-e','output volume of (get volume settings)'], 2500),
     command('/usr/bin/osascript', ['-e','output muted of (get volume settings)'], 2500),
     command('/usr/bin/osascript', ['-e',trackScript], 2500),
     audioDevices('output'), audioDevices('input'), currentAudio('output'), currentAudio('input'), wifiHardwarePromise,
     bluetoothState(),
-    listShortcuts()
+    listShortcuts(),brightnessPromise
   ]);
   const trackParts = trackResult.ok ? trackResult.output.split('|') : [];
   const track = trackParts.length >= 4 ? { app:trackParts[0], title:trackParts[1], artist:trackParts[2], state:trackParts[3].toLowerCase() } : { app:null,title:'',artist:'',state:'stopped' };
@@ -179,6 +203,7 @@ end if`;
   const wifiPower = wifiDevice ? await command('/usr/sbin/networksetup', ['-getairportpower',wifiDevice], 2500) : { ok:false, output:'' };
   return {
     volume:volume.ok ? parseVolume(volume.output) : 50,
+    brightness:{available:brightnessResult.ok&&parseDisplayBrightness(brightnessResult.output)!==null,value:brightnessResult.ok?parseDisplayBrightness(brightnessResult.output):null},
     muted:muted.ok ? muted.output.toLowerCase() === 'true' : false,
     activeApp:track.app || 'Mac pronto',
     track,
@@ -201,6 +226,11 @@ function play(app, action) {
 }
 async function doAction(body) {
   const type = body?.type;
+  if (type === 'brightness') {
+    const value=Number(body.value);if(!Number.isInteger(value)||value<0||value>100)return {ok:false,error:'Luminosità fuori intervallo'};
+    const binary=findExecutable(['/opt/homebrew/bin/brightness','/usr/local/bin/brightness']);if(!binary)return {ok:false,error:'Installa brightness con Homebrew'};
+    return command(binary,['-m',(value/100).toFixed(2)],8000);
+  }
   if (type === 'volume') {
     const value = Number(body.value);
     if (!Number.isInteger(value) || value < 0 || value > 100) return { ok:false, error:'Volume fuori intervallo' };
@@ -270,6 +300,7 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname.startsWith('/api/')) {
     if (!auth(req)) return json(res,401,{ error:'Sessione non autorizzata' });
     if (req.method === 'GET' && url.pathname === '/api/state') return json(res,200,await systemState());
+    if (req.method === 'GET' && url.pathname === '/api/screenshot') { try{return json(res,200,{ok:true,dataUrl:await screenshotData()});}catch(error){return json(res,403,{ok:false,error:(error.message||'Screenshot non disponibile').slice(0,240)});} }
     if (req.method === 'GET' && url.pathname === '/api/dependencies') return json(res,200,await dependencyState());
     if (req.method === 'POST' && url.pathname === '/api/system-permissions') { const result=await command('/usr/bin/osascript',['-e','tell application \"System Events\" to get name of current user'],10000); return json(res,result.ok?200:403,{ok:result.ok,error:result.error||null}); }
     if (req.method === 'POST' && url.pathname === '/api/dependencies/install') { startDependencyInstall(); return json(res,200,{ ok:true,install:dependencyInstall }); }
@@ -300,10 +331,10 @@ server.listen(PORT,'0.0.0.0', async () => {
   const addresses = networkInfo();
   console.log('\nMac Control Center è attivo.');
   const deps = await dependencyState();
-  if (deps.homebrew.installed && (!deps.audio.installed || !deps.bluetooth.installed)) {
+  if (deps.homebrew.installed && (!deps.audio.installed || !deps.bluetooth.installed || !deps.brightness.installed)) {
     if (process.env.MCC_SKIP_AUTO_DEPENDENCIES !== '1') startDependencyInstall();
     else dependencyInstall = { status:'idle', message:'Componenti mancanti; installazione saltata per il controllo di debug.', updatedAt:Date.now() };
-  } else if (!deps.homebrew.installed && (!deps.audio.installed || !deps.bluetooth.installed)) {
+  } else if (!deps.homebrew.installed && (!deps.audio.installed || !deps.bluetooth.installed || !deps.brightness.installed)) {
     dependencyInstall = { status:'blocked', message:'Homebrew non è installato. Le funzioni base sono pronte; installa Homebrew per configurare tutti i controlli.', updatedAt:Date.now() };
   } else {
     dependencyInstall = { status:'done', message:'Tutte le dipendenze sono pronte.', updatedAt:Date.now() };

@@ -1,5 +1,23 @@
 # Changelog
 
+## 3.2.0 — 2026-12-26
+
+- Replaced text-matching language changes with stable translation keys. Italian/English now switches in place and updates the complete dashboard, including the hero, volume labels, accessibility names, dialogs, and dynamic states.
+- Reworked the control surfaces with a more consistent Liquid Glass treatment and subtle material depth.
+- Full-screen now uses the Fullscreen API where supported. iPhone Safari shows clear Add to Home Screen steps instead of pretending that a compact layout hides Safari chrome.
+- Added an authenticated Mac screenshot preview that captures only on request, uses a private temporary directory, and returns the image over the local session. Screen Recording permission is required.
+- Added display brightness status and control through Homebrew `brightness`, with an unavailable state for displays the utility cannot control.
+
+
+## 3.2.0 — 2026-12-26
+
+- Replaced text-matching language changes with stable translation keys. Italian/English now switches in place and updates the complete dashboard, including the hero, volume labels, accessibility names, dialogs, and dynamic states.
+- Reworked the control surfaces with a more consistent Liquid Glass treatment and subtle material depth.
+- Full-screen now uses the Fullscreen API where supported. iPhone Safari shows clear Add to Home Screen steps instead of pretending that a compact layout hides Safari chrome.
+- Added a Mac screenshot preview that captures only on request, uses a temporary file, and returns it over the authenticated local session. Screen Recording permission is required.
+- Added display brightness status and control through Homebrew `brightness`, with an unavailable state for displays the utility cannot control.
+
+
 ## 3.1.0 — 2026-12-26
 
 - Added a guided System Events permission check during setup and direct links to macOS Automation and Accessibility settings.

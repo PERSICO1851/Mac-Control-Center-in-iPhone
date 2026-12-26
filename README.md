@@ -26,15 +26,19 @@ macOS may ask you to approve the app on first launch. This release is ad-hoc sig
 
 ## Features
 
-- Adjust output volume and mute. Choose audio input and output devices.
+- Adjust output volume and mute. Choose audio input and output devices. Control display brightness when macOS and the display support it.
 - Control Apple Music or Spotify: play, pause, previous, and next.
 - Open Mac apps and run your existing Shortcuts. Pin and reorder favourites from Mac settings.
 - Check or toggle Wi-Fi and Bluetooth. Bluetooth reports **On**, **Off**, or **Unavailable** instead of guessing.
 - Lock, sleep, restart, or shut down the Mac, with a confirmation before power actions.
+- Capture an on-demand Mac screenshot and view it in the iPhone hub. macOS Screen Recording permission is required.
 - Start and stop the local server from the menu bar; pair with a QR code.
-- Switch the hub between Italian and English. Choose a compact layout for a denser screen.
+- Switch the hub between Italian and English. Choose a compact layout for a denser screen. On iPhone, add the hub to the Home Screen and open it as a web app to hide Safari’s browser chrome.
 
 ## First-run permissions
+
+For the screenshot preview, approve **Screen & System Audio Recording** for Mac Control Center under **System Settings → Privacy & Security**. The app captures only when you tap the screenshot button; each image is held in memory for the request and a temporary file is removed after capture.
+
 
 The setup page checks dependencies and includes a guided macOS permissions section. Approve **System Events** under **System Settings → Privacy & Security → Automation** for shutdown, restart, and sleep. For **Lock**, enable Mac Control Center under **Privacy & Security → Accessibility**. macOS controls these permissions; the app cannot grant them silently. If macOS does not show a prompt, open the relevant pane from the setup page and enable the app there.
 
@@ -46,7 +50,7 @@ Bluetooth power and connected-device queries can take several seconds while macO
 
 - macOS 13 or later and Node.js 18 or later.
 - iPhone Safari and a trusted shared local network.
-- Homebrew for automatic installation of `blueutil` and `SwitchAudioSource`. Core controls remain available if optional utilities are missing.
+- Homebrew for automatic installation of `blueutil`, `SwitchAudioSource`, and `brightness`. Core controls remain available if optional utilities are missing.
 - macOS approval for System Events and Accessibility actions described above.
 
 ## Build from source
@@ -62,9 +66,11 @@ Double-click `Build Menu Bar App.command` to compile the universal menu bar app 
 npm start
 ```
 
+Brightness support depends on the display. The Homebrew `brightness` utility cannot control every monitor; the hub shows the control as unavailable when it cannot read the main display.
+
 ## Privacy
 
-The server is reachable on the local network and uses a random 256-bit pairing token. Settings and the token are stored locally on the Mac. There is no account, cloud relay, or telemetry. The pairing link uses HTTP, so only pair and use the app on networks you trust. Do not configure port forwarding or share the QR code.
+The server is reachable on the local network and uses a random 256-bit pairing token. Settings and the token are stored locally on the Mac. There is no account, cloud relay, or telemetry. A screenshot is captured only after your tap, returned to the authenticated iPhone session, and its temporary Mac file is immediately deleted. A screenshot is captured only after your tap, returned to the authenticated iPhone session, and its temporary Mac file is immediately deleted. The pairing link uses HTTP, so only pair and use the app on networks you trust. Do not configure port forwarding or share the QR code.
 
 ## Architecture
 
